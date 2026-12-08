@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "name": "shape-adaptation-pilot-v1",
+  "parent": "834a59449898238918f90c3ff791cb696a971f33f4f6720e1002fc596a5ed44d",
+  "seed": 20261207,
+  "purpose": "pilot",
+  "created_at": "20261207T090902692043Z",
+  "csv_sha256": "3ca499700dc5be4d87f1df51d46c8380b69e55041ba6b20497a856d1cee0a2f2",
+  "metadata": {
+    "purpose_note": "Exploratory adaptation experiment; all objects previously inspected in baseline pilot, not a final blind test. Fixed 5 epochs, use last checkpoint regardless of validation score.",
+    "train_objects": 20,
+    "validation_objects": 20,
+    "test_objects": 210
+  },
+  "version_hash": "783cf87d068559e0b6e291042bd23821ccbe51c2d2800d2f9a23f174998219d1"
+}

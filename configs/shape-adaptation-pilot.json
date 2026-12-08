@@ -1,0 +1,20 @@
+{
+  "dataset": "data/datasets/shape-adaptation-pilot-v1",
+  "root": "data",
+  "runs": "runs/shape-adaptation",
+  "mode": "depth",
+  "trainable": [
+    "depth_head.*"
+  ],
+  "init": "pretrained",
+  "size": 518,
+  "views": 1,
+  "epochs": 5,
+  "lr": 1e-05,
+  "grad_accum": 1,
+  "workers": 0,
+  "device": "mps",
+  "seed": 20261207,
+  "wandb_mode": "offline",
+  "wandb_project": "vggt-sketch-depth"
+}

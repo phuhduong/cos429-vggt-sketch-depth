@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "name": "pilot20-overfit-v1",
+  "parent": null,
+  "seed": 42,
+  "purpose": "overfit",
+  "created_at": "20261206T214026920094Z",
+  "csv_sha256": "721baedc655c416e79644b5a1870fcb56d0849a488ec993f294c6cf1703dbf09",
+  "metadata": {
+    "category": "Daily-Used",
+    "quality_filter": "exclude Poor-quality",
+    "sketch_recipe": "rgb-canny-white-v1"
+  },
+  "version_hash": "e04309fc2603e6cac862cc4371946a673dfa1daa01bc919cce9a863e23725a82"
+}

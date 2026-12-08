@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sketch-depth"
+version = "0.1.0"
+description = "Object-disjoint VGGT sketch geometry experiments"
+requires-python = ">=3.11"
+dependencies = [
+  "torch>=2.3", "torchvision", "numpy>=1.26,<2", "pillow>=10",
+  "opencv-python-headless==4.10.0.84", "streamlit>=1.40", "wandb>=0.18",
+  "huggingface-hub", "safetensors", "einops", "scipy", "iopath",
+  "pyarrow>=14,<20", "pandas>=2.2,<3",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+analysis = ["matplotlib>=3.8,<3.10"]
+
+[project.scripts]
+sketch-depth = "sketch_depth.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["sketch_depth*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+

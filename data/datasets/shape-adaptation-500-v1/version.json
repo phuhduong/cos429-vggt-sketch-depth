@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "name": "shape-adaptation-500-v1",
+  "parent": "78ce2fe65c56b9d2073dc945e834e26fef5ea90ebfae514bb1b532a4d49130c4",
+  "seed": 20261207,
+  "purpose": "pilot",
+  "created_at": "20261207T102536839498Z",
+  "csv_sha256": "8298e5a527355fb1bc987c1b4a23b819815365b1893b3ebff349c58a0d36d2e8",
+  "metadata": {
+    "train": 500,
+    "validation": 20,
+    "test": 210,
+    "selection": "Nested reference-only random subset of 1000 training IDs, retaining original 20."
+  },
+  "version_hash": "bd00ed346e804f3139ca3c2a9021f555a636fd6044e624834f0a6681640bb50a"
+}

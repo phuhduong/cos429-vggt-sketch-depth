@@ -1,0 +1,23 @@
+{
+  "dataset": "data/datasets/shape-adaptation-1000-v1",
+  "root": "data",
+  "runs": "runs/shape-adaptation-1000",
+  "mode": "depth",
+  "trainable": [
+    "depth_head.*"
+  ],
+  "init": "pretrained",
+  "size": 518,
+  "views": 1,
+  "epochs": 5,
+  "lr": 1e-05,
+  "grad_accum": 1,
+  "workers": 0,
+  "device": "mps",
+  "seed": 20261207,
+  "wandb_mode": "offline",
+  "wandb_project": "vggt-sketch-depth",
+  "progress_every": 25,
+  "checkpoint_every": 250,
+  "cpu_threads": 1
+}

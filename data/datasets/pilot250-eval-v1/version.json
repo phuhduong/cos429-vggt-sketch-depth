@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "name": "pilot250-eval-v1",
+  "parent": null,
+  "seed": 42,
+  "purpose": "pilot",
+  "created_at": "20261206T222802537045Z",
+  "csv_sha256": "524053601db5558fcb4b6c3566d2257ec1eb9075c9cdd069c4fd343cfd7fa75b",
+  "metadata": {
+    "category": "Daily-Used",
+    "quality_filter": "exclude Poor-quality and failed download/depth/pair-overlap QC",
+    "sketch_recipe": "rgb-canny-white-v1",
+    "view_prefix_order": [
+      0,
+      3,
+      1,
+      2
+    ],
+    "previous_pilot_objects_retained": 19,
+    "selection": "previous pilot first, then seed-42 shuffled canonical object IDs; first 250 passing preparation; no model-based exclusions",
+    "purpose_note": "Evaluation-only pilot, not a final independent test set"
+  },
+  "version_hash": "834a59449898238918f90c3ff791cb696a971f33f4f6720e1002fc596a5ed44d"
+}

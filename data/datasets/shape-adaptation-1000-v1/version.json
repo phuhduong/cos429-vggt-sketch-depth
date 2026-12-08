@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "name": "shape-adaptation-1000-v1",
+  "parent": "783cf87d068559e0b6e291042bd23821ccbe51c2d2800d2f9a23f174998219d1",
+  "seed": 20261207,
+  "purpose": "pilot",
+  "created_at": "20261207T095853487416Z",
+  "csv_sha256": "f00e637879e51024de8a3095e22824631046701354511ebe31bed93de40d5e45",
+  "metadata": {
+    "training_objects": 1000,
+    "validation_objects": 20,
+    "evaluation_objects": 210,
+    "nested_previous_training": 20,
+    "selection": "Previous 20 training objects plus first 980 passing reference-only QC from seed-shuffled Daily-Used catalog; validation/test membership unchanged.",
+    "sketch_recipe": "rgb-canny-white-v1",
+    "views": [
+      0,
+      3,
+      1,
+      2
+    ],
+    "purpose_note": "Exploratory scaling experiment, not a new blind final test. Training count refers to distinct objects, not image views."
+  },
+  "version_hash": "78ce2fe65c56b9d2073dc945e834e26fef5ea90ebfae514bb1b532a4d49130c4"
+}
