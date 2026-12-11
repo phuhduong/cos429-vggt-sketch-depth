@@ -1,0 +1,23 @@
+{
+  "name": "vgg16_pretrained",
+  "dataset": "data/datasets/shape-adaptation-500-v1",
+  "root": "data",
+  "runs": "runs/backbones",
+  "backbone": "vgg16",
+  "init": "pretrained",
+  "freeze_backbone": false,
+  "input_mode": "prerendered",
+  "sketch_dir": "data/sketches/informative-drawings-v1",
+  "size": 518,
+  "batch_size": 8,
+  "epochs": 10,
+  "lr": 0.0001,
+  "weight_decay": 0.01,
+  "gradient_weight": 0.5,
+  "grad_clip": 1.0,
+  "workers": 8,
+  "seed": 20261207,
+  "device": "cuda",
+  "amp": true,
+  "progress_every": 25
+}

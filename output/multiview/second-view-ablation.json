@@ -1,0 +1,52 @@
+{
+  "runs/multiview/20261211T044656584276Z_mv_dinov2_vits14_frozen/best.pt": {
+    "objects": 210,
+    "conditions": {
+      "real pair (view0+view3)": {
+        "view0_ordering_accuracy": 0.7229365796959523,
+        "view0_absrel": 0.05699937086671254
+      },
+      "view0 alone": {
+        "view0_ordering_accuracy": 0.7121470758894812,
+        "view0_absrel": 0.05770136548454097
+      },
+      "view0 + wrong object's view": {
+        "view0_ordering_accuracy": 0.7092615906042242,
+        "view0_absrel": 0.057990220337531796
+      },
+      "view0 + copy of view0": {
+        "view0_ordering_accuracy": 0.7121760605841305,
+        "view0_absrel": 0.05770640486044429
+      },
+      "view0 + blank white": {
+        "view0_ordering_accuracy": 0.7163030121232907,
+        "view0_absrel": 0.05734609517117005
+      }
+    }
+  },
+  "runs/multiview/20261211T053451058861Z_mv_vgg16_pretrained/best.pt": {
+    "objects": 210,
+    "conditions": {
+      "real pair (view0+view3)": {
+        "view0_ordering_accuracy": 0.6587638892387802,
+        "view0_absrel": 0.06267772400021301
+      },
+      "view0 alone": {
+        "view0_ordering_accuracy": 0.64928518201823,
+        "view0_absrel": 0.06307756699686722
+      },
+      "view0 + wrong object's view": {
+        "view0_ordering_accuracy": 0.6483170935469657,
+        "view0_absrel": 0.06360203717594405
+      },
+      "view0 + copy of view0": {
+        "view0_ordering_accuracy": 0.6493298224587423,
+        "view0_absrel": 0.06308203818020816
+      },
+      "view0 + blank white": {
+        "view0_ordering_accuracy": 0.6422369064471928,
+        "view0_absrel": 0.0630489187871331
+      }
+    }
+  }
+}

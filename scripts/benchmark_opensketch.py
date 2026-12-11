@@ -50,8 +50,9 @@ def prepare(root,out,view=1):
     return result
 
 
-def aggregate(out,protocol):
+def aggregate(out,protocol,expected=None):
     rows=[json.loads(p.read_text()) for p in sorted((out/'samples').glob('*.json'))]
+    expected=len(protocol['samples'])*4 if expected is None else expected
     groups={}
     for head in ('depth','point'):
         for views in (1,2):
@@ -64,7 +65,8 @@ def aggregate(out,protocol):
                 'min_sketch_accuracy':min((r['ordering_accuracy'] for r in selected),default=None),
                 'max_sketch_accuracy':max((r['ordering_accuracy'] for r in selected),default=None),
                 'invalid_pairs':sum(r['invalid_pairs'] for r in selected)}
-    write(out/'results.json',{'complete':len(rows)==len(protocol['samples'])*4,'groups':groups,'records':rows})
+    groups={k:v for k,v in groups.items() if v['samples']}
+    write(out/'results.json',{'complete':len(rows)==expected,'groups':groups,'records':rows})
 
 
 def main():
@@ -75,41 +77,63 @@ def main():
     ap.add_argument('--weights',default='pretrained')
     ap.add_argument('--device',default='mps')
     ap.add_argument('--view',type=int,choices=(1,2),default=1,help='1 = frozen first-view protocol; 2 = second-view drawings')
+    ap.add_argument('--backbone-checkpoint',help='Score a conventional-backbone depth model (sketch_depth.backbone_train) instead of VGGT; single view, depth only')
     args=ap.parse_args();out=Path(args.out)
     protocol=prepare(Path(args.root),out,args.view)
     if args.prepare_only:return
     import torch
-    from sketch_depth.model import load_model,VGGT_COMMIT
-    from sketch_depth.evaluate import predict
-    signature={'weights':args.weights,'upstream_commit':VGGT_COMMIT,'device':args.device,'size':518,'dtype':'float32',
-        'protocol_sha256':hashlib.sha256((out/'protocol.json').read_bytes()).hexdigest(),
-        'scoring_code_sha256':hashlib.sha256(Path('sketch_depth/opensketch.py').read_bytes()).hexdigest()}
+    backbone=args.backbone_checkpoint is not None
+    if backbone:
+        from sketch_depth.backbone_train import load_checkpoint_model,predict as predict_backbone
+        from sketch_depth.model import device_for
+        device=device_for(args.device)
+        signature={'model':'backbone','checkpoint':str(Path(args.backbone_checkpoint).resolve()),
+            'checkpoint_sha256':hashlib.sha256(Path(args.backbone_checkpoint).read_bytes()).hexdigest(),'device':str(device),'size':518,
+            'protocol_sha256':hashlib.sha256((out/'protocol.json').read_bytes()).hexdigest(),
+            'scoring_code_sha256':hashlib.sha256(Path('sketch_depth/opensketch.py').read_bytes()).hexdigest()}
+        view_counts=(1,)
+    else:
+        from sketch_depth.model import load_model,VGGT_COMMIT
+        from sketch_depth.evaluate import predict
+        signature={'weights':args.weights,'upstream_commit':VGGT_COMMIT,'device':args.device,'size':518,'dtype':'float32',
+            'protocol_sha256':hashlib.sha256((out/'protocol.json').read_bytes()).hexdigest(),
+            'scoring_code_sha256':hashlib.sha256(Path('sketch_depth/opensketch.py').read_bytes()).hexdigest()}
+        view_counts=(1,2)
     if (out/'run.json').exists() and json.loads((out/'run.json').read_text())['signature']!=signature:
         raise ValueError('Changed run signature')
-    metadata={'signature':signature,'status':'running','fine_tuned':args.weights!='pretrained'}
+    metadata={'signature':signature,'status':'running','fine_tuned':backbone or args.weights!='pretrained',
+              'expected_records':len(protocol['samples'])*(1 if backbone else 4)}
     write(out/'run.json',metadata)
-    model=load_model(args.weights,torch.device(args.device));model.eval()
+    if backbone:
+        model,cfg,ckpt=load_checkpoint_model(args.backbone_checkpoint,device);metadata['label']=ckpt['label'];metadata['training_config']=cfg
+    else:
+        model=load_model(args.weights,torch.device(args.device));model.eval()
     try:
         for i,row in enumerate(protocol['samples']):
             imgs=torch.from_numpy(np.stack([image_input(p) for p in row['images']]))
-            for views in (1,2):
+            for views in view_counts:
                 sid=row['sample_id'];dest=out/'outputs'/f'{sid}_{views}view.npz'
                 if dest.exists():
-                    with np.load(dest) as z:depth=z['depth'];point_z=z['point_z']
+                    with np.load(dest) as z:depth=z['depth'];point_z=z['point_z'] if 'point_z' in z else None
                     seconds=None
                 else:
                     for path,sha in row['sha256'].items():
                         if hashlib.sha256(Path(path).read_bytes()).hexdigest()!=sha:raise ValueError('Changed asset')
-                    start=time.perf_counter();pred=predict(model,{'images':imgs[:views]},torch.device(args.device));seconds=time.perf_counter()-start
-                    depth=pred['depth'][0,...,0];point_z=pred['world_points'][0,...,2]
-                    dest.parent.mkdir(parents=True,exist_ok=True)
-                    np.savez(dest,depth=depth,point_z=point_z,input_image=imgs[0].numpy(),seconds=seconds)
-                    del pred
-                for head,d in [('depth',depth),('point',point_z)]:
+                    start=time.perf_counter()
+                    if backbone:
+                        depth=predict_backbone(model,imgs[:1],device,cfg['amp'])[0].numpy();point_z=None;seconds=time.perf_counter()-start
+                        dest.parent.mkdir(parents=True,exist_ok=True);np.savez(dest,depth=depth,input_image=imgs[0].numpy(),seconds=seconds)
+                    else:
+                        pred=predict(model,{'images':imgs[:views]},torch.device(args.device));seconds=time.perf_counter()-start
+                        depth=pred['depth'][0,...,0];point_z=pred['world_points'][0,...,2]
+                        dest.parent.mkdir(parents=True,exist_ok=True)
+                        np.savez(dest,depth=depth,point_z=point_z,input_image=imgs[0].numpy(),seconds=seconds)
+                        del pred
+                for head,d in [('depth',depth)]+([('point',point_z)] if point_z is not None else []):
                     metrics=score_landmarks(d,row['landmarks'])
                     write(out/'samples'/f'{sid}_{views}view_{head}.json',dict(sample_id=sid,object_id=row['object_id'],artist=row['artist'],head=head,views=views,**metrics))
-            if (i+1)%5==0:aggregate(out,protocol);print(f'{i+1}/{len(protocol["samples"])} sketches done',flush=True)
-        aggregate(out,protocol);metadata['status']='complete'
+            if (i+1)%5==0:aggregate(out,protocol,metadata['expected_records']);print(f'{i+1}/{len(protocol["samples"])} sketches done',flush=True)
+        aggregate(out,protocol,metadata['expected_records']);metadata['status']='complete'
     except BaseException as e:
         metadata['status']='failed';metadata['error']=str(e);raise
     finally:write(out/'run.json',metadata)
