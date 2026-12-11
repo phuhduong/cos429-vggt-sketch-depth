@@ -28,7 +28,7 @@ def safe_id(value):
     return value
 
 
-def validate(rows):
+def validate(rows, loader="gobjaverse"):
     seen = set()
     sources = set()
     if not rows:
@@ -42,8 +42,11 @@ def validate(rows):
         if row["split"] not in SPLITS:
             raise ValueError(f"Unknown split: {row['split']}")
         parts = row["source_id"].split("/")
-        if len(parts) != 2 or not all(p.isdigit() for p in parts):
-            raise ValueError("Expected G-Objaverse source ID dictionary/instance")
+        if loader == "gobjaverse":
+            if len(parts) != 2 or not all(p.isdigit() for p in parts):
+                raise ValueError("Expected G-Objaverse source ID dictionary/instance")
+        elif len(parts) != 2 or parts[0] != loader or not parts[1]:
+            raise ValueError(f"Expected {loader}/<id> source ID")
         views = row["views"].split(";")
         if not views or any(not v.isdigit() or not 0 <= int(v) < 40 for v in views) or len(views) != len({int(v) for v in views}):
             raise ValueError("Views must be unique IDs in [0, 39]")
@@ -65,7 +68,7 @@ def assign_splits(rows, seed=42, overfit=False):
 def save_version(root, name, rows, *, parent=None, seed=42, purpose="heldout", metadata=None):
     safe_id(name)
     rows = [{k: str(row.get(k, "")) for k in FIELDS} for row in rows]
-    validate(rows)
+    validate(rows, (metadata or {}).get("loader", "gobjaverse"))
     if purpose not in ("overfit", "pilot", "heldout"):
         raise ValueError("Purpose must be overfit, pilot, or heldout")
     if purpose == "overfit" and any(r["split"] in ("validation", "test") for r in rows):
@@ -96,7 +99,7 @@ def load_version(path):
     if expected != info["version_hash"]:
         raise ValueError("Dataset version metadata was modified")
     rows = list(csv.DictReader(io.StringIO(raw.decode())))
-    validate(rows)
+    validate(rows, info.get("metadata", {}).get("loader", "gobjaverse"))
     return rows, info
 
 

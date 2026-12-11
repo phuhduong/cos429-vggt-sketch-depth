@@ -1,0 +1,30 @@
+{
+  "root": "data",
+  "mode": "depth",
+  "trainable": [
+    "depth_head.*",
+    "aggregator.*"
+  ],
+  "init": "pretrained",
+  "size": 518,
+  "views": 1,
+  "lr": 1e-06,
+  "grad_accum": 1,
+  "workers": 0,
+  "device": "cuda",
+  "seed": 20261207,
+  "wandb_mode": "disabled",
+  "progress_every": 500,
+  "checkpoint_every": 0,
+  "cpu_threads": 1,
+  "consistency_weight": 0,
+  "save_best": false,
+  "max_updates": 50000,
+  "runs": "runs/sketchdata/E6",
+  "epochs": 9,
+  "dataset": "data/datasets/abo-v1-design-sketch",
+  "background_weight": 1.0,
+  "mask_weight": 0.2,
+  "snapshot_every": 10000,
+  "snapshot_keep": 2
+}

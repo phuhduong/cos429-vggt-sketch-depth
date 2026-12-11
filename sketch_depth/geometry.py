@@ -16,9 +16,12 @@ def camera(path, height, width):
     c2w[:3, 3] = meta["origin"]
     if not np.allclose(c2w[:3, :3].T @ c2w[:3, :3], np.eye(3), atol=1e-4):
         raise ValueError("Non-orthonormal camera basis")
-    # campos_512_v4 ONLY: official fixed focal length at reference resolution 1024.
-    k = np.array([[1422.222 * width / 1024, 0, width / 2],
-                  [0, 1422.222 * height / 1024, height / 2], [0, 0, 1]], np.float32)
+    # campos_512_v4: official fixed focal length at reference resolution 1024. Our own renders in this
+    # layout (scripts/render) vary the field of view and record it as focal_px_512 (focal length in
+    # pixels at 512 px, principal point at the centre); official files never carry that key.
+    f = meta["focal_px_512"] * width / 512 if "focal_px_512" in meta else 1422.222 * width / 1024
+    fy = meta["focal_px_512"] * height / 512 if "focal_px_512" in meta else 1422.222 * height / 1024
+    k = np.array([[f, 0, width / 2], [0, fy, height / 2], [0, 0, 1]], np.float32)
     return k, c2w
 
 

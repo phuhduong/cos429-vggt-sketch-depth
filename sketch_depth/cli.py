@@ -74,11 +74,12 @@ def main():
             rows, info = load_version(path)
             print(json.dumps({"dataset": info["name"], **statistics(rows)}, indent=2))
     elif args.cmd == "export":
-        from .model import checkpoint
+        from .model import load_model
         import torch
         if Path(args.output).exists():
             raise FileExistsError(args.output)
-        torch.save(checkpoint(args.checkpoint)["model"], args.output)
+        # Head-only checkpoints are merged with their verified base into full weights.
+        torch.save(load_model(args.checkpoint, "cpu").state_dict(), args.output)
 
 
 if __name__ == "__main__":

@@ -25,6 +25,7 @@ def preview_sample(root, row, size=518, views=1):
     ds = SketchDataset.__new__(SketchDataset)
     ds.root, ds.rows = Path(root), [row]
     ds.info = {"seed": 42}
+    ds.drawing_cache = None
     ds.size, ds.views, ds.training, ds.epoch = size, views, False, 0
     ds.indices = {row["object_id"]: json.loads((Path(root) / "index" / f"{row['object_id']}.json").read_text())}
     if views > len(row["views"].split(";")):
@@ -33,7 +34,7 @@ def preview_sample(root, row, size=518, views=1):
 
 
 class SketchDataset(Dataset):
-    def __init__(self, root, version, split, size=518, views=1, training=False, verify=True):
+    def __init__(self, root, version, split, size=518, views=1, training=False, verify=True, canny_fraction=0.):
         if size < 28 or size % 14:
             raise ValueError("Resolution must be >=28 and divisible by VGGT's patch size 14")
         if views not in (1, 2, 3, 4, "mixed"):
@@ -44,6 +45,10 @@ class SketchDataset(Dataset):
         rows, self.info = load_version(version)
         self.rows = [r for r in rows if r["split"] == split]
         self.size, self.views, self.training, self.epoch = size, views, training, 0
+        self.drawing_cache = None
+        if not 0 <= canny_fraction <= 1 or (canny_fraction and not training):
+            raise ValueError("canny_fraction must be in [0, 1] and is training-only")
+        self.canny_fraction = canny_fraction
         self.indices = {}
         for row in self.rows:
             index = json.loads((self.root / "index" / f"{row['object_id']}.json").read_text())
@@ -67,6 +72,11 @@ class SketchDataset(Dataset):
                             raise ValueError(f"Pair geometry check failed/missing: {row['object_id']} {source}->{target}; inspect or exclude")
         # Hash the exact index/asset checksums consumed by this split.
         self.asset_hash = digest(json.dumps(self.indices, sort_keys=True).encode())
+        spec = self.info.get('metadata', {}).get('drawing_cache')
+        if spec:
+            from .drawing_inputs import DrawingCache
+            self.drawing_cache = DrawingCache(self.root, spec, self.indices, self.rows, size, verify)
+            self.asset_hash = digest(json.dumps({'raw': self.asset_hash, 'drawing_cache': spec}, sort_keys=True).encode())
 
     def __len__(self):
         return len(self.rows)
@@ -95,7 +105,11 @@ class SketchDataset(Dataset):
             depth, mask = read_depth(self.root / rec["depth"], c2w)
             rgb, depth, mask, k = resize_aligned(rgb, depth, mask, k, self.size)
             rgbs.append(rgb)
-            images.append(sketch(rgb).transpose(2, 0, 1).astype(np.float32) / 255)
+            # Style mixing draws from its own stream so view/pair selection is unchanged.
+            canny = getattr(self, "canny_fraction", 0.) and random.Random(
+                f"{self.info['seed']}:{self.epoch}:{row['object_id']}:style:{view}").random() < self.canny_fraction
+            drawing = self.drawing_cache.read(row['object_id'], view) if self.drawing_cache and not canny else sketch(rgb)
+            images.append(drawing.transpose(2, 0, 1).astype(np.float32) / 255)
             depths.append(depth)
             masks.append(mask)
             ks.append(k)
@@ -120,4 +134,55 @@ class SketchDataset(Dataset):
                 "reference_points": torch.from_numpy(points),
                 "c2w": torch.from_numpy(np.stack(poses)),
                 "normalization_scale": scale,
-                "object_id": row["object_id"], "view_ids": ids, "rgb": np.stack(rgbs), "recipe": RECIPE}
+                "object_id": row["object_id"], "view_ids": ids, "rgb": np.stack(rgbs), "recipe": self.drawing_cache.manifest["recipe"] if self.drawing_cache else RECIPE}
+
+
+def open_dataset(root, version, split, **kwargs):
+    """Dispatch on the dataset version's declared loader (default: G-Objaverse-style SketchDataset)."""
+    _, info = load_version(version)
+    loader = info.get('metadata', {}).get('loader', 'gobjaverse')
+    # ABO and our own render sets (scripts/render: loader = the set name) use G-Objaverse's on-disk layout.
+    if loader in ('gobjaverse', 'abo') or info.get('metadata', {}).get('layout') == 'campos_512_v4':
+        return SketchDataset(root, version, split, **kwargs)
+    if loader == 'cad2sketch':
+        from .cad2sketch import Cad2SketchDataset
+        kwargs.pop('canny_fraction', None)
+        return Cad2SketchDataset(root, version, split, **kwargs)
+    raise ValueError(f'Unknown dataset loader {loader!r}')
+
+
+class MixedDataset(Dataset):
+    """Samples one source per item, then one object of it, from a seeded stream.
+
+    weighting='objects': probability proportional to each source's object count (= concatenation).
+    weighting='equal':   each source equally likely, regardless of size.
+    One epoch has as many items as all sources' objects together.
+    """
+
+    def __init__(self, root, sources, split='train', weighting='objects', seed=42, **kwargs):
+        if weighting not in ('objects', 'equal'):
+            raise ValueError("weighting must be 'objects' or 'equal'")
+        self.sources = [open_dataset(root, s, split, **kwargs) for s in sources]
+        if any(len(s) == 0 for s in self.sources):
+            raise ValueError('Every mixed source needs objects in the split')
+        sizes = np.array([len(s) for s in self.sources], float)
+        self.probs = sizes / sizes.sum() if weighting == 'objects' else np.full(len(sizes), 1 / len(sizes))
+        self.weighting, self.seed, self.epoch = weighting, seed, 0
+        self.size = int(sizes.sum())
+        purposes = {s.info['purpose'] for s in self.sources}
+        self.info = {'purpose': purposes.pop() if len(purposes) == 1 else 'mixed', 'seed': seed,
+                     'version_hash': digest(json.dumps([s.info['version_hash'] for s in self.sources]).encode()),
+                     'sources': [{'version': str(v), 'version_hash': s.info['version_hash'], 'objects': len(s),
+                                  'probability': float(p)} for v, s, p in zip(sources, self.sources, self.probs)],
+                     'weighting': weighting}
+        self.asset_hash = digest(json.dumps([s.asset_hash for s in self.sources]).encode())
+
+    def __len__(self):
+        return self.size
+
+    def __getitem__(self, idx):
+        rng = random.Random(f'{self.seed}:{self.epoch}:mix:{idx}')
+        k = rng.choices(range(len(self.sources)), weights=self.probs)[0]
+        source = self.sources[k]
+        source.epoch = self.epoch
+        return source[rng.randrange(len(source))]

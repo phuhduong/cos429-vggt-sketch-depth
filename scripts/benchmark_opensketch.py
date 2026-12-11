@@ -14,18 +14,22 @@ def write(path,value):
     Path(path).write_text(json.dumps(value,indent=2,allow_nan=False))
 
 
-def prepare(root,out):
+def prepare(root,out,view=1):
     cameras={p.stem.lower().replace('_camparam',''):p for p in (root/'camera_parameters').glob('*.json')}
     points={p.stem.lower().replace('_points','').replace('_v1','_view1').replace('_v2','_view2'):p for p in (root/'correspondanciesJSON').glob('*.json')}
-    first=sorted((root/'sketches_json_first_viewpoint').glob('*/*/view1_concept_opaque.png'))
+    # view=1: the frozen protocol (first-view concept drawing, second-view drawing as the 2-view partner).
+    # view=2: second-view concept drawings scored with their own camera/landmarks; partner = first view.
+    other = 2 if view == 1 else 1
+    folder = {1: 'sketches_json_first_viewpoint', 2: 'sketches_json_second_viewpoint'}
+    first=sorted((root/folder[view]).glob(f'*/*/view{view}_concept_opaque.png'))
     rows=[];exclusions=[]
     for image in first:
         artist,obj=image.parts[-3:-1]
-        key=f'{artist}_{obj}_view1'.lower()
-        second=root/'sketches_json_second_viewpoint'/artist/obj/'view2_concept_opaque.png'
+        key=f'{artist}_{obj}_view{view}'.lower()
+        second=root/folder[other]/artist/obj/f'view{other}_concept_opaque.png'
         try:
             if not second.exists():raise ValueError('No second concept drawing')
-            if key not in cameras or key not in points:raise ValueError('Missing first-view camera/landmark annotation')
+            if key not in cameras or key not in points:raise ValueError(f"Missing {'first' if view==1 else 'second'}-view camera/landmark annotation")
             with Image.open(image) as im:w,h=im.size
             proto=landmark_protocol(json.loads(points[key].read_text()),json.loads(cameras[key].read_text()),w,h)
             paths=[image,second,cameras[key],points[key]]
@@ -34,7 +38,8 @@ def prepare(root,out):
                 'sha256':{str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}})
         except ValueError as e:exclusions.append({'sample_id':key,'reason':str(e)})
     result={'protocol_version':1,'samples':rows,'exclusions':exclusions,'objects':len(set(r['object_id'] for r in rows)),
-        'selection':'All available first-view concept drawings with paired same-artist second drawing and valid A annotations. No prediction-based selection.',
+        'selection':'All available first-view concept drawings with paired same-artist second drawing and valid A annotations. No prediction-based selection.' if view==1 else
+            'All available second-view concept drawings with paired same-artist first drawing and valid A annotations. No prediction-based selection. Not in the CAD2Sketch stroke library (first-view only); same designers and objects.',
         'scoring':'A only. All valid landmark pairs on which restricted/general camera fits agree, gap >=1% median valid landmark depth in each fit. Bilinear predictions; ties/invalid predictions wrong. Equal sketches within object then equal objects.',
         'limitations':['Camera fits are estimates from sparse annotations, not exact depth ground truth','Pairs sharing landmarks are not independent','12 object designs limit generalization','No dense surface or metric depth claim','Pixel-coordinate convention treated as zero-based; overlay checked'],
         'source_urls':['https://repo-sam.inria.fr/d3/OpenSketch/Data/sketches/downloads.html','https://repo-sam.inria.fr/d3/OpenSketch/Data/registration/downloads.html']}
@@ -69,8 +74,9 @@ def main():
     ap.add_argument('--out',default='runs/opensketch-baseline-v1')
     ap.add_argument('--weights',default='pretrained')
     ap.add_argument('--device',default='mps')
+    ap.add_argument('--view',type=int,choices=(1,2),default=1,help='1 = frozen first-view protocol; 2 = second-view drawings')
     args=ap.parse_args();out=Path(args.out)
-    protocol=prepare(Path(args.root),out)
+    protocol=prepare(Path(args.root),out,args.view)
     if args.prepare_only:return
     import torch
     from sketch_depth.model import load_model,VGGT_COMMIT

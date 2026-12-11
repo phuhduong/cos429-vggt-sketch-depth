@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OpenSketch depth viewer</title>
+<style>
+  :root { --bg:#f6f6f4; --card:#fff; --ink:#1d1d1f; --muted:#6b6b70; --line:#e2e2e0; --good:#1a9e55; --bad:#d93b3b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:var(--bg); border-bottom:1px solid var(--line); padding:12px 20px; }
+  h1 { font-size:17px; margin:0 0 8px; }
+  .controls { display:flex; flex-wrap:wrap; gap:14px; align-items:center; }
+  .controls label { color:var(--muted); font-size:12px; display:flex; gap:6px; align-items:center; }
+  select { font:inherit; padding:3px 6px; }
+  main { padding:16px 20px 60px; }
+  .legend { color:var(--muted); font-size:12px; margin:6px 0 0; }
+  .legend b.good { color:var(--good); } .legend b.bad { color:var(--bad); }
+  table { border-collapse:collapse; font-size:12.5px; margin-bottom:18px; background:var(--card); }
+  th, td { padding:4px 10px; border-bottom:1px solid var(--line); text-align:right; font-variant-numeric:tabular-nums; }
+  th:first-child, td:first-child { text-align:left; }
+  tr.sel { background:#fff6d6; } tbody tr { cursor:pointer; }
+  .pos { color:var(--good); } .neg { color:var(--bad); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(780px,1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px; }
+  .card h3 { margin:0 0 6px; font-size:13px; font-weight:600; display:flex; justify-content:space-between; }
+  .row { display:flex; gap:8px; }
+  .panel { position:relative; flex:1; }
+  .panel img, .panel svg { width:100%; display:block; aspect-ratio:1; border-radius:4px; }
+  .panel svg { position:absolute; inset:0; }
+  .cap { font-size:11.5px; color:var(--muted); margin-top:3px; text-align:center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>OpenSketch: landmark depth ordering, pretrained vs fine-tuned (1 view)</h1>
+  <div class="controls">
+    <label>Head <select id="head"><option>depth</option><option>point</option></select></label>
+    <label>Model A <select id="mA"></select></label>
+    <label>Model B <select id="mB"></select></label>
+    <label>Object <select id="obj"></select></label>
+    <label>Sort <select id="sort">
+      <option value="drop">B − A (worst first)</option><option value="gain">B − A (best first)</option><option value="obj">object</option>
+    </select></label>
+    <label>Overlay <select id="ov">
+      <option value="change">pairs that changed A→B</option><option value="errA">A errors</option><option value="errB">B errors</option><option value="gt">landmarks by true depth</option><option value="none">none</option>
+    </select></label>
+  </div>
+  <div class="legend" id="legend"></div>
+</header>
+<main>
+  <table id="summary"></table>
+  <div class="grid" id="grid"></div>
+</main>
+<script>
+const DATA = /*DATA*/null;
+const $ = id => document.getElementById(id);
+for (const id of ['mA','mB']) for (const m of DATA.models) $(id).add(new Option(m, m));
+$('mA').value = 'baseline'; $('mB').value = DATA.models.includes('depth-backbone-full') ? 'depth-backbone-full' : DATA.models[1];
+const objects = [...new Set(DATA.samples.map(s => s.object))].sort();
+$('obj').add(new Option('all objects', '')); for (const o of objects) $('obj').add(new Option(o, o));
+
+const correct = (s, z) => s.a.map((a, i) => { const d = z[a] - z[s.b[i]]; return isFinite(d) && d !== 0 && Math.sign(d) === s.sign[i]; });
+const fmt = x => (100 * x).toFixed(1);
+const sgn = x => (x > 0 ? '+' : '') + (100 * x).toFixed(1);
+const cls = x => x > 0.005 ? 'pos' : x < -0.005 ? 'neg' : '';
+// near = red, far = blue
+const depthColor = t => `hsl(${240 * t},85%,48%)`;
+
+function overlay(s, A, B, mode) {
+  const W = 1000, P = s.xy.map(([x, y]) => [x * W, y * W]);
+  let out = '';
+  if (mode === 'change' || mode === 'errA' || mode === 'errB') {
+    const cA = correct(s, A.z), cB = correct(s, B.z);
+    s.a.forEach((a, i) => {
+      let col = null;
+      if (mode === 'change') col = !cA[i] && cB[i] ? 'var(--good)' : cA[i] && !cB[i] ? 'var(--bad)' : null;
+      else if (mode === 'errA' && !cA[i]) col = 'var(--bad)';
+      else if (mode === 'errB' && !cB[i]) col = 'var(--bad)';
+      if (col) { const [x1, y1] = P[a], [x2, y2] = P[s.b[i]];
+        out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="4" stroke-opacity=".75"/>`; }
+    });
+  }
+  const g = s.gt.filter((_, i) => s.valid[i]), lo = Math.min(...g), hi = Math.max(...g);
+  s.xy.forEach((_, i) => {
+    if (!s.valid[i]) return;
+    const fill = mode === 'gt' ? depthColor((s.gt[i] - lo) / Math.max(hi - lo, 1e-9)) : '#222';
+    out += `<circle cx="${P[i][0]}" cy="${P[i][1]}" r="${mode === 'gt' ? 13 : 8}" fill="${fill}" stroke="#fff" stroke-width="3"/>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${W}">${out}</svg>`;
+}
+
+function render() {
+  const head = $('head').value, mA = $('mA').value, mB = $('mB').value, ov = $('ov').value, obj = $('obj').value;
+  $('legend').innerHTML = {
+    change: `Lines join landmark pairs: <b class="good">green</b> = B fixed a pair A got wrong, <b class="bad">red</b> = B broke a pair A got right.`,
+    errA: `<b class="bad">Red</b> lines = pairs model A orders wrongly.`, errB: `<b class="bad">Red</b> lines = pairs model B orders wrongly.`,
+    gt: `Landmarks coloured by fitted-camera depth: red = near, blue = far.`, none: ''}[ov] +
+    ` Depth maps: red = near, blue = far; colour range set inside the object region (landmark hull), background faded because training never supervises it.`;
+  // per-object summary (macro over sketches, same as benchmark)
+  const by = {};
+  for (const s of DATA.samples) (by[s.object] ??= []).push([s.models[mA][head].acc, s.models[mB][head].acc]);
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  let rows = objects.map(o => ({o, n: by[o].length, a: mean(by[o].map(v => v[0])), b: mean(by[o].map(v => v[1]))}));
+  rows.sort((x, y) => (x.b - x.a) - (y.b - y.a));
+  const ma = mean(rows.map(r => r.a)), mb = mean(rows.map(r => r.b));
+  $('summary').innerHTML = `<thead><tr><th>object (click to filter)</th><th>sketches</th><th>A ${mA}</th><th>B ${mB}</th><th>B − A</th></tr></thead><tbody>` +
+    rows.map(r => `<tr data-o="${r.o}" class="${r.o === obj ? 'sel' : ''}"><td>${r.o}</td><td>${r.n}</td><td>${fmt(r.a)}</td><td>${fmt(r.b)}</td><td class="${cls(r.b - r.a)}">${sgn(r.b - r.a)}</td></tr>`).join('') +
+    `<tr data-o=""><td><b>object macro</b></td><td>${DATA.samples.length}</td><td><b>${fmt(ma)}</b></td><td><b>${fmt(mb)}</b></td><td class="${cls(mb - ma)}"><b>${sgn(mb - ma)}</b></td></tr></tbody>`;
+  for (const tr of $('summary').querySelectorAll('tbody tr')) tr.onclick = () => { $('obj').value = tr.dataset.o; render(); };
+
+  let list = DATA.samples.filter(s => !obj || s.object === obj);
+  const delta = s => s.models[mB][head].acc - s.models[mA][head].acc;
+  const so = $('sort').value;
+  list.sort(so === 'obj' ? (x, y) => x.id.localeCompare(y.id) : so === 'drop' ? (x, y) => delta(x) - delta(y) : (x, y) => delta(y) - delta(x));
+  $('grid').innerHTML = list.map(s => {
+    const A = s.models[mA][head], B = s.models[mB][head], d = B.acc - A.acc;
+    return `<div class="card"><h3><span>${s.object} · ${s.artist}</span><span class="${cls(d)}">A ${fmt(A.acc)} → B ${fmt(B.acc)} (${sgn(d)}) · ${s.a.length} pairs</span></h3>
+      <div class="row">
+        <div class="panel"><img loading="lazy" src="img/${s.id}_sketch.jpg">${overlay(s, A, B, ov)}<div class="cap">sketch + landmarks</div></div>
+        <div class="panel"><img loading="lazy" src="img/${s.id}_${mA}_${head}.png"><div class="cap">A: ${mA}</div></div>
+        <div class="panel"><img loading="lazy" src="img/${s.id}_${mB}_${head}.png"><div class="cap">B: ${mB}</div></div>
+      </div></div>`;
+  }).join('');
+}
+for (const id of ['head','mA','mB','obj','sort','ov']) $(id).onchange = render;
+render();
+</script>
+</body>
+</html>

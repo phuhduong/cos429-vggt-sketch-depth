@@ -15,8 +15,21 @@ def predict(model, sample, device):
     model.eval()
     images = sample["images"].unsqueeze(0).to(device)
     enabled = device.type == "cuda" and torch.cuda.is_bf16_supported()
-    with torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=enabled):
-        out = model(images)
+    captured = {}
+    hook = None
+    if hasattr(model, "mask_head"):
+        # Reuse the aggregator output of the normal forward pass for the extra mask head.
+        hook = model.aggregator.register_forward_hook(lambda m, i, o: captured.setdefault("agg", o))
+    try:
+        with torch.no_grad(), torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=enabled):
+            out = model(images)
+            if hook is not None:
+                tokens, start = captured["agg"]
+                with torch.autocast(device_type=device.type, enabled=False):
+                    out["mask_prob"] = torch.sigmoid(model.mask_head(tokens, start, images.shape[-2], images.shape[-1]))
+    finally:
+        if hook is not None:
+            hook.remove()
     return {k: v.float().cpu().numpy()[0] for k, v in out.items() if torch.is_tensor(v)}
 
 

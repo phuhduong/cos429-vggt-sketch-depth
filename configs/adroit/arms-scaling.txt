@@ -1,0 +1,10 @@
+depth-n500-u2500
+depth-n1000-u2500
+depth-n5000-u2500
+depth-n10000-u2500
+point-n500-u2500
+point-n1000-u2500
+point-n5000-u2500
+point-n10000-u2500
+depth-n1000-e5
+point-n1000-e5

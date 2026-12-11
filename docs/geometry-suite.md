@@ -59,7 +59,7 @@ The report builder uses completed measurements only. While training remains pend
 ```sh
 MPLCONFIGDIR="$PWD/tmp/matplotlib" .venv/bin/python scripts/report_geometry_suite.py figures
 # Use the bundled ReportLab Python runtime for the next step.
-/Users/shreyasgarimella/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3 scripts/report_geometry_suite.py pdf
+python3 scripts/report_geometry_suite.py pdf
 ```
 
 The JSON report includes min/median/mean/max errors, paired object-bootstrap intervals, failure counts, both scale protocols, and human drawing results. Boxplots use 1.5-IQR whiskers with outliers shown. Worst projection figures are ranked by per-object median native cross-view error. The best reference-camera intervention example is explicitly labeled as such.

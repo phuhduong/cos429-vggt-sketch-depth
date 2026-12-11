@@ -167,7 +167,7 @@ def test_training_checkpoint_resume_eval(dataset, tmp_path, monkeypatch):
     def factory(weights, device):
         model = TinyModel()
         if weights != "pretrained":
-            model.load_state_dict(torch.load(weights, weights_only=True)["model"])
+            model.load_state_dict(torch.load(weights, weights_only=True)["model"], strict=False)
         return model.to(device)
 
     monkeypatch.setattr(training, "load_model", factory)
@@ -269,7 +269,7 @@ def test_mid_epoch_resume_matches_uninterrupted_training(dataset,tmp_path,monkey
     root,version=dataset
     def factory(weights,device):
         model=TinyModel()
-        if weights!='pretrained':model.load_state_dict(torch.load(weights,weights_only=True)['model'])
+        if weights!='pretrained':model.load_state_dict(torch.load(weights,weights_only=True)['model'],strict=False)
         return model.to(device)
     monkeypatch.setattr(training,'load_model',factory)
     cfg={'dataset':str(version),'root':str(root),'runs':str(tmp_path/'full'),'mode':'depth',
@@ -292,3 +292,66 @@ def test_mid_epoch_resume_matches_uninterrupted_training(dataset,tmp_path,monkey
     assert a['step']==b['step']==14
     for name in a['model']:
         torch.testing.assert_close(a['model'][name],b['model'][name],rtol=0,atol=0)
+
+
+def test_head_only_checkpoint_saves_trained_head_and_restores_full_model(dataset,tmp_path,monkeypatch):
+    import sketch_depth.train as training
+    from sketch_depth.model import TRAINED_ONLY,restore_trained
+    root,version=dataset
+    weights=tmp_path/'base';weights.mkdir();(weights/'model.safetensors').write_bytes(b'stand-in base weights')
+    monkeypatch.setenv('VGGT_WEIGHTS',str(weights))
+    def factory(w,device):
+        model=TinyModel()
+        if w!='pretrained':model.load_state_dict(torch.load(w,weights_only=True)['model'],strict=False)
+        return model.to(device)
+    monkeypatch.setattr(training,'load_model',factory)
+    cfg={'dataset':str(version),'root':str(root),'runs':str(tmp_path/'runs'),'mode':'depth','epochs':1,'size':28,
+         'views':'mixed','device':'cpu','seed':7}
+    run=training.train(cfg)
+    state=torch.load(run/'last.pt',weights_only=True)
+    assert state['weights_format']==TRAINED_ONLY and state['base']['weights']=='pretrained'
+    assert state['model'] and all(k.startswith('depth_head.') for k in state['model'])
+    torch.manual_seed(7);base=TinyModel().state_dict()
+    assert any(not torch.equal(v,base[k]) for k,v in state['model'].items())
+    def load_base(spec):
+        torch.manual_seed(7);return TinyModel()
+    restored=restore_trained(state,load_base).state_dict()
+    for k,v in restored.items():
+        torch.testing.assert_close(v,state['model'][k] if k in state['model'] else base[k],rtol=0,atol=0)
+    full=training.train({**cfg,'runs':str(tmp_path/'full'),'save_weights':'full'})
+    assert set(torch.load(full/'last.pt',weights_only=True)['model'])==set(base)
+    (weights/'model.safetensors').write_bytes(b'different base weights')
+    with pytest.raises(ValueError,match='do not match'):
+        restore_trained(state,load_base)
+
+
+def test_update_budget_loss_weights_and_style_mixing(dataset,tmp_path,monkeypatch):
+    import sketch_depth.train as training
+    from sketch_depth.model import depth_normal_loss
+    root,version=dataset
+    def factory(w,device):
+        model=TinyModel()
+        if w!='pretrained':model.load_state_dict(torch.load(w,weights_only=True)['model'],strict=False)
+        return model.to(device)
+    monkeypatch.setattr(training,'load_model',factory)
+    cfg={'dataset':str(version),'root':str(root),'runs':str(tmp_path/'runs'),'mode':'depth','epochs':3,'size':28,
+         'views':1,'device':'cpu','max_updates':5,'grad_weight':2.,'normal_weight':.5,'canny_fraction':.5,'save_best':False}
+    run=training.train(cfg)
+    state=torch.load(run/'last.pt',weights_only=True)
+    n=len(SketchDataset(root,version,'train',size=28))
+    assert state['step']==5 and state['epoch']==-(-5//n)-1 and not (run/'best.pt').exists()
+    rows=[json.loads(s) for s in (run/'metrics.jsonl').read_text().splitlines()]
+    assert max(r['step'] for r in rows)==5 and all('loss_depth_normal' in r for r in rows if 'train/loss' in r)
+    with pytest.raises(ValueError,match='max_updates'):
+        training.train({**cfg,'max_updates':10_000})
+    # Normals are invariant to global depth scale and zero for the reference itself.
+    s=SketchDataset(root,version,'train',size=28)[0]
+    batch={k:v[None] for k,v in s.items() if torch.is_tensor(v)}
+    pred={'depth':batch['depths'][...,None].float()*3}
+    assert float(depth_normal_loss(pred,batch))==pytest.approx(0,abs=1e-5)
+    # Style mixing: canny_fraction=1 replaces every drawing; 0 keeps the dataset's own inputs.
+    plain=SketchDataset(root,version,'train',size=28,training=True)[0]['images']
+    mixed=SketchDataset(root,version,'train',size=28,training=True,canny_fraction=1.)[0]['images']
+    assert torch.equal(plain,mixed)  # this fixture has no drawing cache, so both are Canny
+    with pytest.raises(ValueError,match='training-only'):
+        SketchDataset(root,version,'test',size=28,canny_fraction=.5)

@@ -1,0 +1,37 @@
+{
+  "dataset": "data/datasets/shape-adaptation-500-v1-informative-style1",
+  "root": "data",
+  "runs": "runs/adroit/depth-backbone-last4",
+  "mode": "depth",
+  "trainable": [
+    "depth_head.*",
+    "aggregator.frame_blocks.20.*",
+    "aggregator.frame_blocks.21.*",
+    "aggregator.frame_blocks.22.*",
+    "aggregator.frame_blocks.23.*",
+    "aggregator.global_blocks.20.*",
+    "aggregator.global_blocks.21.*",
+    "aggregator.global_blocks.22.*",
+    "aggregator.global_blocks.23.*"
+  ],
+  "init": "pretrained",
+  "size": 518,
+  "views": 1,
+  "epochs": 5,
+  "lr": 1e-05,
+  "grad_accum": 1,
+  "workers": 0,
+  "device": "cuda",
+  "seed": 20261207,
+  "wandb_mode": "disabled",
+  "progress_every": 250,
+  "checkpoint_every": 250,
+  "cpu_threads": 1,
+  "consistency_weight": 0,
+  "eval_views": [
+    1,
+    2
+  ],
+  "input_mode": "informative",
+  "save_best": false
+}

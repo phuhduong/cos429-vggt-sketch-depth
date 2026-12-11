@@ -1,0 +1,33 @@
+{
+  "dataset": "data/datasets/shape-adaptation-500-v1-informative-style1",
+  "root": "data",
+  "runs": "runs/recipe-suite/depth-no-confidence",
+  "mode": "depth",
+  "trainable": [
+    "depth_head.*"
+  ],
+  "init": "pretrained",
+  "size": 518,
+  "views": 1,
+  "epochs": 5,
+  "lr": 1e-05,
+  "grad_accum": 1,
+  "workers": 0,
+  "device": "mps",
+  "seed": 20261207,
+  "wandb_mode": "offline",
+  "wandb_project": "vggt-sketch-depth",
+  "progress_every": 25,
+  "checkpoint_every": 250,
+  "cpu_threads": 1,
+  "consistency_weight": 0,
+  "eval_views": [
+    1,
+    2
+  ],
+  "input_mode": "informative",
+  "lr_schedule": "constant",
+  "confidence_loss": false,
+  "warmup_fraction": 0.05,
+  "lr_floor": 1e-08
+}

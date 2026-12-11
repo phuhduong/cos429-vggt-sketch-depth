@@ -1,0 +1,74 @@
+{
+ "E3/20261210T234051234284Z_depth_33492a49/step020000": {
+  "arm": "E3",
+  "host": "aws",
+  "run_id": "20261210T234051234284Z_depth_33492a49",
+  "scores": {
+   "depth": {
+    "absrel": 0.030809955805391386,
+    "normal_mean_deg": 31.154778738438246,
+    "ordering_accuracy": 0.8084883794264647
+   },
+   "point": {
+    "absrel": 0.03144660404490769,
+    "normal_mean_deg": 29.681545588024907,
+    "ordering_accuracy": 0.802311702082879
+   }
+  },
+  "step": 20000
+ },
+ "E3/20261210T234051234284Z_depth_33492a49/step030000": {
+  "arm": "E3",
+  "host": "aws",
+  "run_id": "20261210T234051234284Z_depth_33492a49",
+  "scores": {
+   "depth": {
+    "absrel": 0.030142061644156743,
+    "normal_mean_deg": 31.10902018681389,
+    "ordering_accuracy": 0.8125820039195681
+   },
+   "point": {
+    "absrel": 0.030872595123739292,
+    "normal_mean_deg": 29.314580868652993,
+    "ordering_accuracy": 0.8065592995057624
+   }
+  },
+  "step": 30000
+ },
+ "E4/20261211T052125295757Z_depth_a9c08b5d/step010000": {
+  "arm": "E4",
+  "host": "adroit",
+  "run_id": "20261211T052125295757Z_depth_a9c08b5d",
+  "scores": {
+   "depth": {
+    "absrel": 0.04029264908789183,
+    "normal_mean_deg": 32.09733103471989,
+    "ordering_accuracy": 0.8104368976377199
+   },
+   "point": {
+    "absrel": 0.03459865948191053,
+    "normal_mean_deg": 31.287600233722575,
+    "ordering_accuracy": 0.79038760474799
+   }
+  },
+  "step": 10000
+ },
+ "E5/20261210T235134327061Z_depth_33492a49/step024352": {
+  "arm": "E5",
+  "host": "adroit",
+  "run_id": "20261210T235134327061Z_depth_33492a49",
+  "scores": {
+   "depth": {
+    "absrel": 0.035838820241667194,
+    "normal_mean_deg": 31.26557768770227,
+    "ordering_accuracy": 0.810058466113327
+   },
+   "point": {
+    "absrel": 0.03670151767722526,
+    "normal_mean_deg": 30.149507571135885,
+    "ordering_accuracy": 0.8047568436927011
+   }
+  },
+  "step": 24352
+ }
+}

@@ -20,7 +20,7 @@ def main():
     out=root/'runs/geometry-suite';out.mkdir(parents=True,exist_ok=True)
     lock=(out/'queue.lock').open('a');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     plan=json.loads((out/'plan.json').read_text())
-    runtime=Path('/Users/shreyasgarimella/.cache/codex-runtimes/codex-primary-runtime/dependencies')
+    runtime=Path(os.environ.get('CODEX_RUNTIME_DEPS', Path.home() / '.cache/codex-runtimes/codex-primary-runtime/dependencies'))
     env={**os.environ,'OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1','MPLCONFIGDIR':str(root/'tmp/matplotlib'),
          'FONTCONFIG_FILE':str(root/'tmp/fonts.conf'),'PYTHONWARNINGS':'ignore::FutureWarning'}
     info={'pid':os.getpid(),'status':'running','started_at':datetime.now(timezone.utc).isoformat(),'plan_version':plan['version'],'stages':[],'failures':[]}
