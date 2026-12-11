@@ -51,6 +51,8 @@ def cmd_download(workers):
             done += 1
             if f.exception():
                 failed.append(futures[f])
+                if len(failed) <= 5 or len(failed) % 1000 == 0:
+                    print(f'failed {futures[f]}: {type(f.exception()).__name__}: {f.exception()}', flush=True)
             if done % 5000 == 0:
                 rate = done / (time.time() - t)
                 print(f'{done}/{len(jobs)} files, {len(failed)} failed, {rate:.0f}/s, '

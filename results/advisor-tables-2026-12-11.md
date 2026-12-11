@@ -44,19 +44,19 @@ Takeaway: dropping the confidence term mostly removes the normal-error penalty (
 Evaluated on DifferSketching (real human sketches; selection split picks checkpoints, held-out split is reported) and OpenSketch views 1/2.
 "Best" = best snapshot chosen on the selection split.
 
-| ID | Training data | Ordering, sel (final) | Ordering, held-out (final) | Best ckpt, sel | AbsRel | Normals ° | OpenSketch v1 / v2 |
-|---|---|---|---|---|---|---|---|
-| – | pretrained VGGT | 72.8 | 72.6 | – | 0.031 | 34.0 | 79.4 / 74.2 |
-| E1 | CAD2Sketch | 74.3 | – | – | – | – | – |
-| E2 | CAD2Sketch + mask | 74.8 | – | – | 0.052 | ~37.5 | 65.5 / 61.3 |
-| E3 | G-Objaverse design sketches | 77.5 | 78.7 | 81.3 (step 30k) | 0.034 | 35.5 | 79.2 / 73.5 |
-| E4 | G-Objaverse design sketches + mask | 78.3 | 79.0 | 81.3 (step 20k) | 0.043 | 34.5 | 78.2 / 72.8 |
-| E5 | ABO | 79.2 | 79.0 | 81.0 (step 24k) | 0.034 | 31.2 | 77.8 / **74.6** |
-| E6 | ABO + mask | running | | | | | |
-| E7 | all sources mixed | running | | | | | |
-| E8 | all sources mixed + mask | running | | 81.3 (step 10k, so far) | | | |
-| E9 | all sources, equal weight per source | running | | 80.8 (step 10k, so far) | | 29.7 | |
-| E11 | E3 with 12 views per object (vs 4) | data being prepared | | | | | |
+| ID  | Training data                        | Ordering, sel (final) | Ordering, held-out (final) | Best ckpt, sel          | AbsRel | Normals ° | OpenSketch v1 / v2 |
+| --- | ------------------------------------ | --------------------- | -------------------------- | ----------------------- | ------ | --------- | ------------------ |
+| –   | pretrained VGGT                      | 72.8                  | 72.6                       | –                       | 0.031  | 34.0      | 79.4 / 74.2        |
+| E1  | CAD2Sketch                           | 74.3                  | –                          | –                       | –      | –         | –                  |
+| E2  | CAD2Sketch + mask                    | 74.8                  | –                          | –                       | 0.052  | ~37.5     | 65.5 / 61.3        |
+| E3  | G-Objaverse design sketches          | 77.5                  | 78.7                       | 81.3 (step 30k)         | 0.034  | 35.5      | 79.2 / 73.5        |
+| E4  | G-Objaverse design sketches + mask   | 78.3                  | 79.0                       | 81.3 (step 20k)         | 0.043  | 34.5      | 78.2 / 72.8        |
+| E5  | ABO                                  | 79.2                  | 79.0                       | 81.0 (step 24k)         | 0.034  | 31.2      | 77.8 / **74.6**    |
+| E6  | ABO + mask                           | running               |                            |                         |        |           |                    |
+| E7  | all sources mixed                    | running               |                            |                         |        |           |                    |
+| E8  | all sources mixed + mask             | running               |                            | 81.3 (step 10k, so far) |        |           |                    |
+| E9  | all sources, equal weight per source | running               |                            | 80.8 (step 10k, so far) |        | 29.7      |                    |
+| E11 | E3 with 12 views per object (vs 4)   | data being prepared   |                            |                         |        |           |                    |
 
 Takeaways: G-Objaverse design sketches and ABO both give about +6 held-out ordering on human sketches while keeping OpenSketch near pretrained;
 CAD2Sketch hurts OpenSketch badly (and its style was built from OpenSketch strokes, so it is also contaminated).
@@ -66,17 +66,38 @@ Every run peaks at 10k–30k updates and declines after (E3: 81.3 → 77.5), whi
 
 Compared with E3 at the same step (20k). Point-head normals are reported because A1/A2 target normals.
 
-| ID | Change | Ordering, sel | Ordering, held-out | Normals ° (depth) | Normals ° (point) | AbsRel | OpenSketch v1 / v2 |
-|---|---|---|---|---|---|---|---|
-| E3 @ 20k | baseline | 80.8 | pending | 31.2 | 29.7 | 0.031 | pending |
-| A1 | multi-scale depth-normal loss | 81.0 | 80.9 | **30.0** | 29.5 | 0.031 | 76.8 / 72.9 |
-| A2 | virtual-normal loss | 79.1 | 79.5 | 33.3 | 30.4 | 0.033 | 76.9 / 72.4 |
-| A3 | ranking loss | 80.8 | 81.0 | 31.4 | 29.6 | **0.030** | 77.1 / 72.1 |
-| A4 | camera head | **81.1** | **81.4** | 30.9 | 29.5 | 0.031 | **77.5 / 73.1** |
-| A5 | point head (joint) | 80.7 | 80.7 | 31.5 | 29.8 | 0.031 | 76.9 / 72.7 |
+| ID       | Change                        | Ordering, sel | Ordering, held-out | Normals ° (depth) | Normals ° (point) | AbsRel    | OpenSketch v1 / v2 |
+| -------- | ----------------------------- | ------------- | ------------------ | ----------------- | ----------------- | --------- | ------------------ |
+| E3 @ 20k | baseline                      | 80.8          | 81.1               | 31.2              | 29.7              | 0.031     | 77.5 / 73.0        |
+| A1       | multi-scale depth-normal loss | 81.0          | 80.9               | **30.0**          | 29.5              | 0.031     | 76.8 / 72.9        |
+| A2       | virtual-normal loss           | 79.1          | 79.5               | 33.3              | 30.4              | 0.033     | 76.9 / 72.4        |
+| A3       | ranking loss                  | 80.8          | 81.0               | 31.4              | 29.6              | **0.030** | 77.1 / 72.1        |
+| A4       | camera head                   | **81.1**      | **81.4**           | 30.9              | 29.5              | 0.031     | **77.5 / 73.1**    |
+| A5       | point head (joint)            | 80.7          | 80.7               | 31.5              | 29.8              | 0.031     | 76.9 / 72.7        |
 
-Takeaways: losses move ordering by tenths of a point (likely noise); A1 gives the one clear gain (normals −1.1°); A2 hurts.
-E3's OpenSketch and held-out scores at 20k are being computed now; until then the A arms' ~2-point OpenSketch gap to E3's final cannot be attributed to the losses.
+Paired bootstrap against E3 @ 20k on DifferSketching (depth head): per-sketch scores averaged per 3D model, 2,000 resamples of
+models, the same models for both runs. Δ = arm − E3; * = 95% interval excludes zero. Lower is better for normals and AbsRel.
+
+| Arm | Split (models)  | Ordering Δ [95% CI]    | Normals Δ° [95% CI]     | AbsRel Δ [95% CI]            |
+| --- | --------------- | ---------------------- | ----------------------- | ---------------------------- |
+| A1  | selection (42)  | +0.19 [−0.42, +0.91]   | −1.12 [−1.39, −0.85] *  | −0.0003 [−0.0008, +0.0002]   |
+| A1  | held-out (83)   | −0.19 [−0.68, +0.33]   | −1.21 [−1.56, −0.91] *  | −0.0007 [−0.0013, −0.0002] * |
+| A2  | selection (42)  | −1.69 [−2.31, −1.05] * | +2.18 [+1.76, +2.61] *  | +0.0021 [+0.0015, +0.0027] * |
+| A2  | held-out (83)   | −1.60 [−2.17, −1.06] * | +2.67 [+2.24, +3.11] *  | +0.0022 [+0.0016, +0.0028] * |
+| A3  | selection (42)  | −0.03 [−0.56, +0.53]   | +0.27 [−0.10, +0.66]    | −0.0010 [−0.0015, −0.0004] * |
+| A3  | held-out (83)   | −0.06 [−0.56, +0.43]   | +0.23 [−0.03, +0.47]    | −0.0015 [−0.0021, −0.0010] * |
+| A4  | selection (42)  | +0.32 [−0.17, +0.84]   | −0.24 [−0.58, +0.16]    | −0.0003 [−0.0008, +0.0001]   |
+| A4  | held-out (83)   | +0.37 [−0.14, +0.85]   | −0.14 [−0.36, +0.09]    | −0.0006 [−0.0012, −0.0001] * |
+| A5  | selection (42)  | −0.15 [−0.91, +0.64]   | +0.31 [−0.02, +0.71]    | +0.0003 [−0.0004, +0.0010]   |
+| A5  | held-out (83)   | −0.43 [−0.99, +0.16]   | +0.58 [+0.31, +0.84] *  | +0.0002 [−0.0006, +0.0010]   |
+
+Takeaways:
+- **No loss changes depth ordering significantly** (all intervals include zero except A2's, which is negative).
+- **A1 (multi-scale depth-normal) is a real gain:** normals improve by ~1.2° on both splits, and AbsRel slightly, with no cost to ordering.
+- **A3 (ranking) slightly improves AbsRel** (−0.0015 on held-out, ~4% relative) without changing ordering, despite being designed for ordering.
+- **A4 (camera head)** gives the largest ordering gain (+0.37) but its interval includes zero; only its small AbsRel gain on held-out is significant.
+- **A2 (virtual normal) hurts every metric; A5 (point head) makes held-out normals slightly worse.**
+- **OpenSketch:** E3 @ 20k scores 77.5 / 73.0, the same range as the A arms (76.8–77.5 / 72.1–73.1). So their gap to E3's final checkpoint (79.2 / 73.5) is due to training length, not the losses. Note that OpenSketch *rises* from 20k to 50k updates while DifferSketching ordering falls (81.1 → 78.7 held-out): the two benchmarks prefer different stopping points.
 
 ## 5. Field of view (F series)
 
