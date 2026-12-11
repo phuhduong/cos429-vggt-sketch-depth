@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch augmentation viewer</title>
+<meta name="claude:search" content="A viewer for the training-time augmentations of a sketch-to-depth model. Pick an object and compare its frozen design sketch with re-drawn, stroke-perturbed, homography-warped, style-mixed and hatched versions across epochs, each beside its depth label. Looks like a contact sheet of pencil drawings with colour depth maps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef1f5);--muted:light-dark(#5b6470,#9aa4b2);--line:light-dark(#e3e6ea,#262c35);--blue:#0a5cff;--amber:#ffb400;--paper:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-inline:max(4vw,16px)}
+header{padding-block:28px 12px;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,4.5vw,48px);line-height:1.05;font-weight:800;margin:0}
+header p{margin:6px 0 0;color:var(--muted)}
+.toggle{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;min-height:44px;user-select:none}
+.toggle input{appearance:none;width:46px;height:26px;border-radius:13px;background:var(--line);position:relative;cursor:pointer;margin:0;transition:background .15s}
+.toggle input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px #0004}
+.toggle input:checked{background:var(--blue)}.toggle input:checked::after{left:23px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.strip{display:flex;align-items:center;gap:8px;padding-block:8px 16px;border-bottom:1px solid var(--line)}
+.thumbs{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px;flex:1}
+.thumbs button{flex:none;scroll-snap-align:start;border:2px solid var(--line);border-radius:10px;padding:0;background:var(--paper);cursor:pointer;width:84px;height:84px;overflow:hidden}
+.thumbs button img{width:100%;height:100%;display:block}
+.thumbs button[aria-current=true]{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
+.nav{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 20px Figtree,sans-serif;cursor:pointer}
+.meta{padding-block:14px 4px;color:var(--muted);font-size:15px}
+.meta b{color:var(--ink)}
+section.col{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr);gap:16px 28px;padding-block:22px;border-bottom:1px solid var(--line)}
+@media(max-width:720px){section.col{grid-template-columns:minmax(0,1fr)}}
+.col h2{margin:0;font-size:20px;line-height:1.2;font-weight:800}
+.col h2 span{display:inline-block;background:var(--blue);color:#fff;border-radius:6px;padding:1px 8px;margin-right:8px;font-size:15px;vertical-align:2px}
+.col[data-id=E3] h2 span{background:var(--ink);color:var(--bg)}
+.col p{margin:6px 0 0;color:var(--muted);font-size:15px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--tile)),1fr));gap:14px}
+.tile{margin:0;cursor:zoom-in;border:0;padding:0;background:none;color:inherit;text-align:left;font:inherit}
+.pair{border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--paper)}
+.pair img{width:100%;display:block;aspect-ratio:var(--ar);object-fit:cover;object-position:left center}
+.tile small{display:block;margin-top:4px;color:var(--muted);font-size:13px}
+dialog{border:0;border-radius:14px;padding:16px;max-width:min(1100px,96vw);width:100%;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#000b}
+dialog .big img{width:100%;display:block;border-radius:8px;background:var(--paper)}
+dialog header{padding:0 0 10px;align-items:center}
+dialog h3{margin:0;font-size:20px}
+.close{min-width:44px;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 16px Figtree,sans-serif;cursor:pointer;padding-inline:14px}
+.legend{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:120px;height:10px;border-radius:5px;background:linear-gradient(90deg,#7a0403,#f1621a,#d5e52f,#3dc4ec,#30123b)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div>
+    <h1>Sketch augmentation viewer</h1>
+    <p id="sub">Every G-series augmentation on the same object and view, as the model receives it in training.</p>
+  </div>
+  <label class="toggle" for="showDepth"><input type="checkbox" id="showDepth" checked> Depth labels beside drawings</label>
+</header>
+<div class="band strip">
+  <button class="nav" id="prev" aria-label="Previous object">&#8249;</button>
+  <div class="thumbs" id="thumbs" role="list"></div>
+  <button class="nav" id="next" aria-label="Next object">&#8250;</button>
+</div>
+<div class="band meta" id="meta"></div>
+<main class="band" id="cols"></main>
+<div class="band meta legend"><span>Depth:</span><span>near</span><i></i><span>far</span><span>· white = background (no label)</span></div>
+<dialog id="zoom">
+  <header><h3 id="zt"></h3><button class="close" id="zc">Close</button></header>
+  <div class="big" id="zb"></div>
+</dialog>
+<script>
+{
+const D = /*DATA*/null;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+const cols = Object.fromEntries(D.columns.map(c => [c.id, c]));
+let cur = 0;
+const depthOn = () => $('showDepth').checked;
+try { const v = localStorage.getItem('augviewer-depth'); if (v !== null) $('showDepth').checked = v === '1'; } catch (e) {}
+
+$('sub').textContent = `Every G-series augmentation on the same object and view, as the model receives it in training. ${D.objects.length} objects from ${D.dataset} (${D.split} split).`;
+$('thumbs').innerHTML = D.objects.map((o, i) =>
+  `<button role="listitem" data-i="${i}" aria-label="Object ${i + 1}"><img src="${esc(o.columns[0].tiles[0].img)}" alt=""></button>`).join('');
+
+function render() {
+  const o = D.objects[cur], dep = depthOn();
+  document.querySelectorAll('#thumbs button').forEach(b => b.setAttribute('aria-current', String(+b.dataset.i === cur)));
+  document.querySelector(`#thumbs button[data-i="${cur}"]`)?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  $('meta').innerHTML = `<b>Object ${cur + 1} of ${D.objects.length}</b> · ${esc(o.id)} · view ${esc(o.view)}`;
+  $('cols').innerHTML = o.columns.map(c => {
+    const info = cols[c.id];
+    const tiles = c.tiles.map((t, k) => `<button class="tile" data-c="${esc(c.id)}" data-k="${k}">
+        <div class="pair" style="--ar:${dep ? '776/384' : '1'}"><img src="${esc(t.img)}" alt="${esc(info.name)}, epoch ${t.epoch + 1}${dep ? ', with depth label' : ''}"></div>
+        <small>${c.tiles.length > 1 ? `Epoch ${t.epoch + 1}` : '&nbsp;'}</small></button>`).join('');
+    return `<section class="col" data-id="${esc(c.id)}"><div><h2><span>${esc(c.id)}</span>${esc(info.name)}</h2><p>${esc(info.what)}</p></div>
+      <div class="tiles" style="--tile:${dep ? 300 : 170}px">${tiles}</div></section>`;
+  }).join('');
+  if (location.hash !== `#object-${cur + 1}`) history.replaceState(null, '', `#object-${cur + 1}`);
+}
+function go(i) { cur = (i + D.objects.length) % D.objects.length; render(); }
+function fromHash() { const m = /^#object-(\d+)$/.exec(location.hash); if (m && +m[1] >= 1 && +m[1] <= D.objects.length) cur = +m[1] - 1; }
+
+$('thumbs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); });
+$('prev').addEventListener('click', () => go(cur - 1));
+$('next').addEventListener('click', () => go(cur + 1));
+$('showDepth').addEventListener('change', () => { try { localStorage.setItem('augviewer-depth', depthOn() ? '1' : '0'); } catch (e) {} render(); });
+document.addEventListener('keydown', e => {
+  if ($('zoom').open || e.target.closest('input')) return;
+  if (e.key === 'ArrowLeft') go(cur - 1);
+  if (e.key === 'ArrowRight') go(cur + 1);
+});
+$('cols').addEventListener('click', e => {
+  const b = e.target.closest('.tile'); if (!b) return;
+  const c = D.objects[cur].columns.find(x => x.id === b.dataset.c), t = c.tiles[+b.dataset.k], info = cols[c.id];
+  $('zt').textContent = `${c.id} · ${info.name}${c.tiles.length > 1 ? ` · epoch ${t.epoch + 1}` : ''}`;
+  $('zb').innerHTML = `<img src="${esc(t.img)}" alt="drawing and depth label">`;
+  $('zoom').showModal();
+});
+$('zc').addEventListener('click', () => $('zoom').close());
+$('zoom').addEventListener('click', e => { if (e.target === $('zoom')) $('zoom').close(); });
+window.addEventListener('hashchange', () => { fromHash(); render(); });
+fromHash();
+render();
+}
+</script>
+</body>
+</html>
