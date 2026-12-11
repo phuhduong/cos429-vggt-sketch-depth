@@ -41,7 +41,7 @@ def test_cycle_is_incremental(tmp_path, monkeypatch):
                                                'final': None, 'results': results}}
 
     monkeypatch.setattr(sync, 'fetch', fake_fetch)
-    args = type('A', (), {'hosts': ['aws'], 'project': 'test', 'entity': None, 'window': 50})()
+    args = type('A', (), {'hosts': ['aws'], 'project': 'test', 'entity': None, 'window': 50, 'full': True, 'only_sketchdata': False})()
     state = {}
     sync.cycle(args, state)
     assert state['aws']['runs/sketchdata/A1/r1'] == {'offset': 100, 'evals': [10000], 'final': False}
@@ -65,3 +65,14 @@ def test_run_identity_names_and_plan_ids():
     assert run_identity('adroit', 'depth-grad2', 'r1')[:3] == ('adroit-benchmark-depth-grad2-r1', 'depth-grad2', 'earlier · adroit-benchmark')
     assert run_identity('adroit', 'point-n1000-e5', 'r')[3]['plan_id'] == 'bench-B2'
     assert run_identity('geometry-suite', 'e07-point500', 'r')[1:3] == ('e07-point500', 'earlier · geometry-suite')
+
+
+def test_compact_logging_keeps_only_headline_charts():
+    from scripts.wandb_sync import flat_eval, windows
+    lines = [json.dumps({'step': s, 'epoch': 0, 'lr': 1e-6, 'loss_reg_depth': .1, 'train/loss': 1., 'train/grad_norm': 2.}) + '\n'
+             for s in range(1, 51)] + [json.dumps({'step': 50, 'epoch': 0, 'selection_score': .8, 'best': True}) + '\n']
+    keys = set().union(*windows(lines, 50, compact=True))
+    assert keys == {'train/step', 'train/loss', 'train/grad_norm', 'val/selection_score'}
+    s = {'ordering_accuracy': .8, 'absrel': .03, 'normal_mean_deg': 30.}
+    e = flat_eval(10000, {'depth': s, 'point': s}, {'depth': s, 'point': s}, compact=True)
+    assert len(e) == 4 and e['eval/DifferSketching ordering accuracy (%)'] == 80.

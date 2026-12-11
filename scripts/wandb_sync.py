@@ -31,12 +31,18 @@ from pathlib import Path
 
 from scripts.pull_snapshots import HOSTS, remote
 
-STATE = Path.home() / 'vggt-sketch-checkpoints' / 'wandb-state.json'
+STATE = Path.home() / 'vggt-sketch-checkpoints' / 'wandb-state.json'  # per project: see state_path()
+# Compact mode (default): only the charts worth reading. Training: total loss and gradient norm; validation: the
+# epoch selection score; evaluation: DifferSketching selection-split depth-head ordering accuracy, AbsRel and
+# normal error. The full per-file results stay in the run folders and the results tables, not in W&B.
+COMPACT_TRAIN = ('train/loss', 'train/grad_norm')
 LEADERBOARD = Path.home() / 'vggt-sketch-checkpoints' / 'leaderboard.json'
 # The main checkout (the 'mac' host's runs/), also when this runs from a git worktree.
 MAIN = Path(subprocess.run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], capture_output=True, text=True,
                            cwd=Path(__file__).parent).stdout.strip() or Path(__file__).resolve().parents[1] / '.git').parent
 METRICS = ('ordering_accuracy', 'absrel', 'normal_mean_deg')
+EVAL_NAMES = {'ordering_accuracy': 'DifferSketching ordering accuracy (%)', 'absrel': 'DifferSketching AbsRel',
+              'normal_mean_deg': 'DifferSketching normal error (deg)'}
 
 # (collection dir, hosts holding it). runs/adroit on the Mac is a copy of Adroit's and is skipped.
 COLLECTIONS = [
@@ -129,7 +135,7 @@ def fetch(host, collections, offsets, mtimes, no_lines=False):
     return json.loads(out.stdout)
 
 
-def windows(lines, size):
+def windows(lines, size, compact=False):
     """Training events averaged over blocks of `size` updates; epoch events passed through."""
     events, block = [], defaultdict(list)
     for line in lines:
@@ -138,14 +144,18 @@ def windows(lines, size):
         except ValueError:
             continue
         if 'selection_score' in e:
-            events.append({'train/step': e['step'], 'val/selection_score': e['selection_score'], 'val/epoch': e['epoch'] + 1})
+            events.append({'train/step': e['step'], 'val/selection_score': e['selection_score'],
+                           **({} if compact else {'val/epoch': e['epoch'] + 1})})
             continue
         for k, v in e.items():
             if isinstance(v, (int, float)) and not isinstance(v, bool):
                 block[k].append(v)
         if e.get('step', 0) % size == 0:
-            events.append({('train/step' if k == 'step' else k if '/' in k else f'train/{k}'):
-                           (max(v) if k == 'step' else sum(v) / len(v)) for k, v in block.items()})
+            ev = {('train/step' if k == 'step' else k if '/' in k else f'train/{k}'):
+                  (max(v) if k == 'step' else sum(v) / len(v)) for k, v in block.items()}
+            if compact:
+                ev = {k: v for k, v in ev.items() if k == 'train/step' or k in COMPACT_TRAIN}
+            events.append(ev)
             block = defaultdict(list)
     return events
 
@@ -163,9 +173,15 @@ def eval_rows(arm, run_id, peeks, board):
     return rows
 
 
-def flat_eval(step, scores, baseline):
+def flat_eval(step, scores, baseline, compact=False):
     e = {'eval/step': step}
     for head, s in scores.items():
+        if compact:
+            if head != 'depth':
+                continue
+            for k in METRICS:
+                e[f'eval/{EVAL_NAMES[k]}'] = (100 if k == 'ordering_accuracy' else 1) * s[k]
+            continue
         for k in METRICS:
             scale = 100 if k == 'ordering_accuracy' else 1
             e[f'eval/ds_sel_{head}_{k}'] = scale * s[k]
@@ -185,8 +201,14 @@ DESCRIPTIONS = {
     'A4': 'E3 + camera head (multi-task)', 'A5': 'E3 + point head (joint)',
     'F1': 'CAD2Sketch re-render, fixed 39.6 deg', 'F2': 'CAD2Sketch re-render, FOV 15-55 deg',
     'F3': 'G-Objaverse re-render, fixed 39.6 deg', 'F4': 'G-Objaverse re-render, FOV 15-55 deg',
+    'G1': 'E3 + design sketch re-drawn every epoch', 'G2': 'E3 + stroke perturbation',
+    'G3': 'E3 + camera-rotation homography (zoom, shift, roll, yaw/pitch)', 'G4': 'E3 + style mix (30% Informative Drawings)',
+    'G5': 'E3 + hatching', 'G6': 'E3 + all augmentations (G1-G5)',
+    'V2': 'E3 with 2 views per object', 'V5': 'E3 with 5 views per object', 'V20': 'E3 with 20 views per object',
+    'E12': 'G-Objaverse design sketches, 20k objects',
 }
-FAMILIES = {'E': 'E · data sources', 'A': 'A · loss & multi-task ablations', 'F': 'F · field-of-view ablations'}
+FAMILIES = {'E': 'E · data sources', 'A': 'A · loss & multi-task ablations', 'F': 'F · field-of-view ablations',
+            'G': 'G · data augmentation', 'V': 'V · views per object'}
 
 
 def run_identity(collection, arm, run_id, superseded=False):
@@ -202,6 +224,8 @@ def run_identity(collection, arm, run_id, superseded=False):
         if superseded:
             name += ' (superseded attempt)'
         group = FAMILIES.get(arm[0], 'baselines') if arm != 'pretrained' else 'baselines'
+        if arm == 'E11':  # the 12-view point of the views series
+            group = FAMILIES['V']
         return f'{arm}-{run_id}'[:128], name, group, {'experiment_id': arm, 'description': desc, 'superseded': superseded}
     extra = {}
     if collection == 'adroit':
@@ -220,7 +244,7 @@ def cycle(args, state):
     finals = {}
     mt_state = state.setdefault('_results', {})
     for host in args.hosts:
-        collections = [c for c, hosts in COLLECTIONS if host in hosts]
+        collections = [c for c, hosts in COLLECTIONS if host in hosts and (c == 'runs/sketchdata' or not args.only_sketchdata)]
         if not collections:
             continue
         hs = state.setdefault(host, {})
@@ -251,7 +275,10 @@ def cycle(args, state):
                                                        superseded=bool(r) and not latest)
                 run = wandb.init(project=args.project, entity=args.entity, id=wid, name=name, group=group,
                                  resume='allow', job_type='train' if r else 'eval', reinit='finish_previous',
-                                 settings=wandb.Settings(silent=True), tags=[host, group.split(' · ')[0]])
+                                 # No system/console capture: those would be this Mac's stats, not the training machine's.
+                                 settings=wandb.Settings(silent=True, x_disable_stats=True, console='off',
+                                                         save_code=False, disable_git=True),
+                                 tags=[host, group.split(' · ')[0]])
                 run.define_metric('train/step'); run.define_metric('eval/step')
                 run.define_metric('train/*', step_metric='train/step'); run.define_metric('val/*', step_metric='train/step')
                 run.define_metric('eval/*', step_metric='eval/step')
@@ -259,11 +286,11 @@ def cycle(args, state):
                 if r and r['info']:
                     cfg.update({**(r['info']['config'] or {}), 'run_dir': d, 'trainable_parameters': r['info']['trainable_parameters']})
                 run.config.update(cfg, allow_val_change=True)
-                for e in windows(lines, args.window):
+                for e in windows(lines, args.window, compact=not args.full):
                     run.log(e)
                 for st in new_evals:
-                    run.log(flat_eval(st, evals[st], baseline))
-                for res in results.values():
+                    run.log(flat_eval(st, evals[st], baseline, compact=not args.full))
+                for res in (results.values() if args.full else ()):
                     for k, v in res['values'].items():
                         run.summary[f'results/{k}'] = v
                 if final and not s['final']:
@@ -292,7 +319,12 @@ def main():
     ap.add_argument('--project', default='vggt'); ap.add_argument('--entity')
     ap.add_argument('--hosts', nargs='+', default=['adroit', 'aws', 'aws2', 'ionic', 'mac'])
     ap.add_argument('--window', type=int, default=50); ap.add_argument('--loop', type=int, default=0)
+    ap.add_argument('--full', action='store_true', help='log every metric and result file (the old, cluttered view)')
+    ap.add_argument('--only-sketchdata', action='store_true', help='skip the earlier suites (runs/adroit, geometry, ...)')
     args = ap.parse_args()
+    global STATE
+    if args.project != 'vggt':  # the original project keeps its state file
+        STATE = STATE.with_name(f'wandb-state-{args.project}.json')
     STATE.parent.mkdir(parents=True, exist_ok=True)
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
     while True:

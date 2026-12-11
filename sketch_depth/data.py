@@ -48,7 +48,7 @@ def preview_sample(root, row, size=518, views=1):
     ds.info = {"seed": 42}
     ds.drawing_cache = None
     ds.size, ds.views, ds.training, ds.epoch = size, views, False, 0
-    ds.input_mode, ds.sketch_dir = "canny", None
+    ds.input_mode, ds.sketch_dir, ds.augment, ds.style_cache = "canny", None, None, None
     ds.indices = {row["object_id"]: json.loads((Path(root) / "index" / f"{row['object_id']}.json").read_text())}
     if views > len(row["views"].split(";")):
         raise ValueError("Not enough views")
@@ -57,7 +57,7 @@ def preview_sample(root, row, size=518, views=1):
 
 class SketchDataset(Dataset):
     def __init__(self, root, version, split, size=518, views=1, training=False, verify=True, canny_fraction=0.,
-                 input_mode="canny", sketch_dir=None):
+                 input_mode="canny", sketch_dir=None, augment=None):
         if input_mode not in INPUT_MODES:
             raise ValueError(f"input_mode must be one of {INPUT_MODES}")
         if input_mode == "prerendered" and not sketch_dir:
@@ -77,6 +77,13 @@ class SketchDataset(Dataset):
         if not 0 <= canny_fraction <= 1 or (canny_fraction and not training):
             raise ValueError("canny_fraction must be in [0, 1] and is training-only")
         self.canny_fraction = canny_fraction
+        if augment and not training:
+            raise ValueError("augment is training-only")
+        from .augment import DEFAULTS
+        unknown = set(augment or {}) - set(DEFAULTS)
+        if unknown:
+            raise ValueError(f"Unknown augmentations {sorted(unknown)}")
+        self.augment = {**DEFAULTS, **(augment or {})} if augment else None
         self.indices = {}
         for row in self.rows:
             index = json.loads((self.root / "index" / f"{row['object_id']}.json").read_text())
@@ -111,6 +118,13 @@ class SketchDataset(Dataset):
             from .drawing_inputs import DrawingCache
             self.drawing_cache = DrawingCache(self.root, spec, self.indices, self.rows, size, verify)
             self.asset_hash = digest(json.dumps({'raw': self.asset_hash, 'drawing_cache': spec}, sort_keys=True).encode())
+        if self.augment and self.augment['redraw'] and not self.drawing_cache:
+            raise ValueError("redraw needs a design-sketch drawing cache (for each object's bounding box)")
+        self.style_cache = None
+        if self.augment and self.augment['style_mix']:
+            from .drawing_inputs import DrawingCache
+            _, other = load_version(self.augment['style_mix']['version'])
+            self.style_cache = DrawingCache(self.root, other['metadata']['drawing_cache'], self.indices, self.rows, size, verify)
 
     def __len__(self):
         return len(self.rows)
@@ -137,9 +151,22 @@ class SketchDataset(Dataset):
                 rgb = np.array(Image.alpha_composite(white, rgba).convert("RGB"))
             k, c2w = camera(self.root / rec["camera"], *rgb.shape[:2])
             depth, mask = read_depth(self.root / rec["depth"], c2w)
+            aug = self.augment
+            arng = np.random.default_rng(int(digest(f"{self.info['seed']}:{self.epoch}:{row['object_id']}:aug:{view}".encode())[:16], 16)) if aug else None
+            redrawn = None
+            if aug and aug['redraw']:
+                # Same drawing pipeline as the frozen cache (512 px, then INTER_AREA to the model size), new seed per epoch.
+                from .design_sketch import design_sketch
+                lo, hi = self.drawing_cache.records[f"{row['object_id']}/{view}"]['bbox']
+                gray = design_sketch(depth, mask, k, c2w, (np.array(lo), np.array(hi)), arng)[..., 0]
+                redrawn = np.repeat(cv2.resize(gray, (self.size, self.size), interpolation=cv2.INTER_AREA)[..., None], 3, axis=-1)
             rgb, depth, mask, k = resize_aligned(rgb, depth, mask, k, self.size)
             rgbs.append(rgb)
-            if self.input_mode == "rgb":
+            if aug and aug['style_mix'] and arng.random() < aug['style_mix'].get('p', 1.):
+                image = self.style_cache.read(row['object_id'], view)
+            elif redrawn is not None:
+                image = redrawn
+            elif self.input_mode == "rgb":
                 image = rgb
             elif self.input_mode == "prerendered":
                 image = load_prerendered(prerendered_path(self.sketch_dir, row["source_id"], view), self.size)
@@ -148,6 +175,16 @@ class SketchDataset(Dataset):
                 canny = getattr(self, "canny_fraction", 0.) and random.Random(
                     f"{self.info['seed']}:{self.epoch}:{row['object_id']}:style:{view}").random() < self.canny_fraction
                 image = self.drawing_cache.read(row['object_id'], view) if self.drawing_cache and not canny else sketch(rgb)
+            if aug and aug['hatching'] and arng.random() < aug['hatching'].get('p', 1.):
+                from .augment import hatching
+                image = hatching(image, depth, mask, k, arng)
+            if aug and aug['strokes'] and arng.random() < aug['strokes'].get('p', 1.):
+                from .augment import stroke_perturb
+                image = stroke_perturb(image, arng)
+            if aug and aug['homography'] and arng.random() < aug['homography'].get('p', 1.):
+                from .augment import camera_homography
+                hp = {k_: v for k_, v in aug['homography'].items() if k_ != 'p'}
+                image, depth, mask, k, c2w = camera_homography(image, depth, mask, k, c2w, arng, **hp)
             images.append(image.transpose(2, 0, 1).astype(np.float32) / 255)
             depths.append(depth)
             masks.append(mask)
@@ -187,6 +224,8 @@ def open_dataset(root, version, split, **kwargs):
     if loader == 'cad2sketch':
         from .cad2sketch import Cad2SketchDataset
         kwargs.pop('canny_fraction', None)
+        if kwargs.pop('augment', None):
+            raise ValueError('augment is not implemented for CAD2Sketch')
         return Cad2SketchDataset(root, version, split, **kwargs)
     raise ValueError(f'Unknown dataset loader {loader!r}')
 

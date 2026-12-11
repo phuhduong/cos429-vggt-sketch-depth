@@ -14,6 +14,7 @@ version relies on are unchanged; the new views are appended.
     python -m scripts.gobj_more_views version    # write data/datasets/shape-adaptation-10k-v2-12view
 """
 import argparse
+import os
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -25,8 +26,11 @@ from sketch_depth.source import BASE, download, prepare_object
 
 ROOT = Path('data')
 PARENT = 'shape-adaptation-10k-v1'
-NAME = 'shape-adaptation-10k-v2-12view'
-VIEWS = [f'{v:05d}' for v in range(0, 24, 2)]
+# Defaults build E11 (12 views). Other view sets (the V series) come from the environment, which pool workers
+# inherit: GOBJ_VIEWS=0,12 GOBJ_NAME=shape-adaptation-10k-v2-2view python -m scripts.gobj_more_views version
+NAME = os.environ.get('GOBJ_NAME', 'shape-adaptation-10k-v2-12view')
+VIEWS = [f'{int(v):05d}' for v in os.environ['GOBJ_VIEWS'].split(',')] if os.environ.get('GOBJ_VIEWS') \
+    else [f'{v:05d}' for v in range(0, 24, 2)]
 
 
 def train_rows():
@@ -90,15 +94,17 @@ def cmd_version():
     for r in rows:
         if r['split'] == 'train':
             have = json.loads((ROOT / 'index' / f"{safe_id(r['object_id'])}.json").read_text())['views']
-            if all(v in have for v in VIEWS):
-                r = {**r, 'views': ';'.join(VIEWS)}
-                widened += 1
+            # Objects missing a requested view keep the requested views they have (never more than asked for).
+            got = [v for v in VIEWS if v in have] or r['views'].split(';')
+            widened += len(got) == len(VIEWS)
+            r = {**r, 'views': ';'.join(got)}
         out.append(r)
-    meta = {**info.get('metadata', {}), 'views_note': 'train rows: G-Objaverse views 0,2,...,22 (12 views, 30 deg apart); '
-            'validation/test rows unchanged from the parent (4 views)'}
+    print(f'{widened} train objects have all {len(VIEWS)} views', flush=True)
+    meta = {**info.get('metadata', {}), 'views_note': f'train rows: G-Objaverse views {",".join(str(int(v)) for v in VIEWS)} '
+            f'({len(VIEWS)} views; {widened} objects complete); validation/test rows unchanged from the parent (4 views)'}
     dest = save_version(ROOT / 'datasets', NAME, out, parent=PARENT, seed=info.get('seed', 42),
                         purpose=info.get('purpose', 'heldout'), metadata=meta)
-    print(f'{dest}: {widened} train objects with 12 views', flush=True)
+    print(f'{dest}: {widened} train objects with all {len(VIEWS)} views', flush=True)
 
 
 if __name__ == '__main__':
