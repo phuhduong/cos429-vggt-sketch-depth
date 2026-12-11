@@ -174,17 +174,42 @@ def flat_eval(step, scores, baseline):
     return e
 
 
-def run_identity(collection, arm, run_id):
-    """(W&B id, display name, group, extra config). Sketch-data ids keep their original form."""
+# Sketch-data experiment IDs (configs/sketchdata, docs/sketch-data-plan.md) -> short description.
+DESCRIPTIONS = {
+    'pretrained': 'VGGT-1B, no fine-tuning',
+    'E1': 'CAD2Sketch', 'E2': 'CAD2Sketch + mask',
+    'E3': 'G-Objaverse design sketches', 'E4': 'G-Objaverse design sketches + mask',
+    'E5': 'ABO design sketches', 'E6': 'ABO design sketches + mask',
+    'E7': 'all sources mixed', 'E8': 'all sources mixed + mask', 'E9': 'all sources, equal weight per source',
+    'A1': 'E3 + multi-scale depth-normal loss', 'A2': 'E3 + virtual-normal loss', 'A3': 'E3 + ranking loss',
+    'A4': 'E3 + camera head (multi-task)', 'A5': 'E3 + point head (joint)',
+    'F1': 'CAD2Sketch re-render, fixed 39.6 deg', 'F2': 'CAD2Sketch re-render, FOV 15-55 deg',
+    'F3': 'G-Objaverse re-render, fixed 39.6 deg', 'F4': 'G-Objaverse re-render, FOV 15-55 deg',
+}
+FAMILIES = {'E': 'E · data sources', 'A': 'A · loss & multi-task ablations', 'F': 'F · field-of-view ablations'}
+
+
+def run_identity(collection, arm, run_id, superseded=False):
+    """(W&B id, display name, group, extra config).
+
+    Sketch-data runs are named '<ID> · <description>' and grouped by family (E/A/F, baselines); an older
+    run of the same arm (e.g. an aborted first attempt) is marked superseded. Earlier suites keep their
+    descriptive arm names under 'earlier · <suite>'. W&B ids never change (existing runs are renamed in place).
+    """
     if collection == 'sketchdata':
-        return f'{arm}-{run_id}'[:128], arm, f'sketchdata-{arm[0]}' if arm[0] in 'EAF' else 'sketchdata-baseline', {}
+        desc = DESCRIPTIONS.get(arm)
+        name = f'{arm} · {desc}' if desc else arm
+        if superseded:
+            name += ' (superseded attempt)'
+        group = FAMILIES.get(arm[0], 'baselines') if arm != 'pretrained' else 'baselines'
+        return f'{arm}-{run_id}'[:128], name, group, {'experiment_id': arm, 'description': desc, 'superseded': superseded}
     extra = {}
     if collection == 'adroit':
         plan = next((pid for pat, pid in BENCH_IDS if re.search(pat, arm)), None)
         extra = {'plan_id': f'bench-{plan}'} if plan else {}
         collection = 'adroit-benchmark'
     wid = re.sub(r'[^A-Za-z0-9_.-]', '-', f'{collection}-{arm}-{run_id}')[:128]
-    return wid, arm, collection, extra
+    return wid, (f'{arm} (superseded attempt)' if superseded else arm), f'earlier · {collection}', {**extra, 'superseded': superseded}
 
 
 def cycle(args, state):
@@ -222,10 +247,11 @@ def cycle(args, state):
                 final = a['final'] if latest else None
                 if not lines and not new_evals and not results and (s['final'] or not final) and not (r and r['info']):
                     continue
-                wid, name, group, extra = run_identity(a['collection'], a['arm'], r['run_id'] if r else 'eval')
+                wid, name, group, extra = run_identity(a['collection'], a['arm'], r['run_id'] if r else 'eval',
+                                                       superseded=bool(r) and not latest)
                 run = wandb.init(project=args.project, entity=args.entity, id=wid, name=name, group=group,
                                  resume='allow', job_type='train' if r else 'eval', reinit='finish_previous',
-                                 settings=wandb.Settings(silent=True), tags=[host, group])
+                                 settings=wandb.Settings(silent=True), tags=[host, group.split(' · ')[0]])
                 run.define_metric('train/step'); run.define_metric('eval/step')
                 run.define_metric('train/*', step_metric='train/step'); run.define_metric('val/*', step_metric='train/step')
                 run.define_metric('eval/*', step_metric='eval/step')

@@ -56,7 +56,12 @@ def test_cycle_is_incremental(tmp_path, monkeypatch):
 
 def test_run_identity_names_and_plan_ids():
     from scripts.wandb_sync import run_identity
-    assert run_identity('sketchdata', 'E3', 'r9') == ('E3-r9', 'E3', 'sketchdata-E', {})
-    assert run_identity('adroit', 'depth-grad2', 'r1') == ('adroit-benchmark-depth-grad2-r1', 'depth-grad2', 'adroit-benchmark', {'plan_id': 'bench-D1'})
-    assert run_identity('adroit', 'point-n1000-e5', 'r')[3] == {'plan_id': 'bench-B2'}
-    assert run_identity('geometry-suite', 'e07-point500', 'r')[1:3] == ('e07-point500', 'geometry-suite')
+    wid, name, group, extra = run_identity('sketchdata', 'E3', 'r9')
+    assert (wid, name, group) == ('E3-r9', 'E3 · G-Objaverse design sketches', 'E · data sources')
+    assert extra['experiment_id'] == 'E3' and not extra['superseded']
+    assert run_identity('sketchdata', 'A2', 'r')[2] == 'A · loss & multi-task ablations'
+    assert run_identity('sketchdata', 'pretrained', 'eval')[2] == 'baselines'
+    assert run_identity('sketchdata', 'E1', 'old', superseded=True)[1] == 'E1 · CAD2Sketch (superseded attempt)'
+    assert run_identity('adroit', 'depth-grad2', 'r1')[:3] == ('adroit-benchmark-depth-grad2-r1', 'depth-grad2', 'earlier · adroit-benchmark')
+    assert run_identity('adroit', 'point-n1000-e5', 'r')[3]['plan_id'] == 'bench-B2'
+    assert run_identity('geometry-suite', 'e07-point500', 'r')[1:3] == ('e07-point500', 'earlier · geometry-suite')

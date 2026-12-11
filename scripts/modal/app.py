@@ -1,8 +1,8 @@
 """Run sketch-data arms on Modal (A100 80GB), with the same stages as the other clusters (scripts/aws/run_e.sh).
 
-Setup (once): data goes to the Modal volume `vggt-data` as tar chunks under /_upload (see docs), then
+Setup (once): data goes to the Modal volume `vggt-data2` (VolumeFS v2) as tar chunks under /_upload (see docs), then
     modal run scripts/modal/app.py::unpack
-Run an arm (detached; resumes from the runs volume if restarted):
+Run an arm (detached; stages the data to local disk first, resumes from the runs volume if restarted):
     modal run --detach scripts/modal/app.py::arm --name A2
 Fetch results:  modal volume get vggt-runs sketchdata/A2 <local dir>
 Packages are pinned to the clusters' environment (scripts/modal/requirements.txt = Adroit's pip freeze).
@@ -14,7 +14,7 @@ from pathlib import Path
 import modal
 
 WORK = '/root/work'
-data = modal.Volume.from_name('vggt-data')
+data = modal.Volume.from_name('vggt-data2')  # VolumeFS v2: v1 caps files at ~500k; the data has ~560k
 runs = modal.Volume.from_name('vggt-runs')
 
 if modal.is_local():  # the image is defined from the repo on the Mac; containers only reference it
@@ -22,6 +22,8 @@ if modal.is_local():  # the image is defined from the repo on the Mac; container
     image = (modal.Image.debian_slim(python_version='3.12')
              .apt_install('libgl1', 'libglib2.0-0', 'git')  # git: sketch_depth.model.upstream() checks the pinned VGGT commit
              .pip_install_from_requirements(str(ROOT / 'scripts/modal/requirements.txt'))
+             # the runners call .venv/bin/python (as on the clusters); point it at the image's Python
+             .run_commands(f'mkdir -p {WORK}/.venv/bin && ln -sf "$(command -v python)" {WORK}/.venv/bin/python')
              .env({'GIT_CONFIG_COUNT': '1', 'GIT_CONFIG_KEY_0': 'safe.directory', 'GIT_CONFIG_VALUE_0': '*', 'PYTHONPATH': WORK, 'HF_HUB_OFFLINE': '1', 'OPENCV_IO_ENABLE_OPENEXR': '1', 'PYTHONWARNINGS': 'ignore'})
              .add_local_dir(str(ROOT / 'sketch_depth'), f'{WORK}/sketch_depth', ignore=['__pycache__'])
              .add_local_dir(str(ROOT / 'scripts'), f'{WORK}/scripts', ignore=['__pycache__'])
@@ -45,9 +47,38 @@ def unpack():
     print(subprocess.run(['du', '-sh', '/data'], capture_output=True, text=True).stdout)
 
 
-@app.function(gpu='A100-80GB', cpu=6, memory=65536, timeout=24 * 3600,
-              volumes={f'{WORK}/data': data, f'{WORK}/runs': runs})
+def stage(src='/vol/data', dst=f'{WORK}/data', workers=64):
+    """Copy the data volume to the container's local disk with many parallel reads.
+
+    Reading files one by one from the network volume costs tens of ms each, which made the loader's
+    per-file checksum pass take hours; parallel copying hides that latency, then everything runs locally.
+    """
+    import os
+    import shutil
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+    t = time.time(); files = []
+    for root, dirs, names in os.walk(src):
+        dirs[:] = [d for d in dirs if d != '_upload']
+        rel = os.path.relpath(root, src)
+        os.makedirs(os.path.join(dst, rel), exist_ok=True)
+        files += [os.path.join(rel, n) for n in names]
+    with ThreadPoolExecutor(workers) as pool:
+        list(pool.map(lambda f: shutil.copyfile(os.path.join(src, f), os.path.join(dst, f)), files))
+    print(f'staged {len(files)} files in {time.time() - t:.0f}s', flush=True)
+    return len(files), time.time() - t
+
+
+@app.function(cpu=8, memory=16384, timeout=3 * 3600, volumes={'/vol/data': data}, ephemeral_disk=200 * 1024)
+def stage_test():
+    """CPU-only check of how long staging takes (no GPU billed)."""
+    return stage()
+
+
+@app.function(gpu='A100-80GB', cpu=8, memory=65536, timeout=24 * 3600, ephemeral_disk=200 * 1024,
+              volumes={'/vol/data': data, f'{WORK}/runs': runs})
 def arm(name: str):
+    stage()
     stop = threading.Event()
 
     def commit_loop():  # persist logs/checkpoints while the arm runs

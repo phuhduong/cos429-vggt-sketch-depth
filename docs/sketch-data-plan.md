@@ -305,3 +305,20 @@ sketches and F2 is compared with F1, not with E2.
 - **Ionic:** `/n/fs/scratch/<netid>/vggt-benchmark` holds a copy of the Adroit workspace with the same Python 3.12.7 environment. Jobs use `scripts/ionic/e.sbatch` (account allcs, partition cs, A6000, not preemptible).
   - Ionic has A1, A2, A4, A5, F1, F2, E6. E6, F1, F2, A4 and A5 are also queued on Adroit; A1 and A2 are also queued on AWS after A3.
   - `scripts/dedupe_arms.py` (Mac, every 5 minutes) keeps whichever copy starts first. It cancels pending duplicates, and marks the arm `ELSEWHERE` on AWS so `queue.sh` skips it.
+
+### 6e. Five compute sources, E9 decision, Modal (2026-12-11, ~4 am)
+
+- **Compute:**
+
+  | Source | Location | Hardware | Arms |
+  |---|---|---|---|
+  | Adroit | `/scratch/network/<netid>/vggt-benchmark` | 2 GPUs in gpu-medium | E4, E5, then E7, E8 |
+  | ionic | `/n/fs/scratch/<netid>/vggt-benchmark` | A6000, partition cs | A1, A2, A4, A5, F1; backups for E6, E8 |
+  | AWS 1 | | L40S | E3, then E9 |
+  | AWS 2 | | L40S | A3, then E6 |
+  | Modal | volumes `vggt-data2` / `vggt-runs` | A100 80GB | F2 (`scripts/modal/app.py`) |
+
+  Pending duplicates are resolved by `scripts/dedupe_arms.py`. Host logins and addresses live in `~/.config/vggt-sketch/hosts.json` on the Mac, not in the repo.
+- **E9 mask setting:** E9 uses no mask, decided from E3 vs E4 rather than waiting for E7 vs E8, so E7–E9 can run in parallel. At 10k updates the mask changed DifferSketching ordering by +0.1 and AbsRel by +0.006 (worse).
+- **Modal data:** the original volume type caps a volume at ~500k files, and the workspace has ~560k. So the data lives on a VolumeFS v2 volume (`vggt-data2`), uploaded as four tar archives from Adroit and unpacked by `app.py::unpack`.
+- **ionic start-up:** the loader checksums every input file. At ~35–55 ms per file on ionic's network scratch, the G-Objaverse recipe takes about 2 hours before training starts.
