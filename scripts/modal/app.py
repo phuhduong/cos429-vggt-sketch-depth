@@ -47,35 +47,30 @@ def unpack():
     print(subprocess.run(['du', '-sh', '/data'], capture_output=True, text=True).stdout)
 
 
-def stage(src='/vol/data', dst=f'{WORK}/data', workers=64):
-    """Copy the data volume to the container's local disk with many parallel reads.
+def stage(tars='/vol/data/_tars', dst=f'{WORK}/data'):
+    """Extract the data archives from the volume onto the container's local disk.
 
-    Reading files one by one from the network volume costs tens of ms each, which made the loader's
-    per-file checksum pass take hours; parallel copying hides that latency, then everything runs locally.
+    The volume also holds the extracted tree, but reading ~560k small files one by one from a network
+    volume costs tens of ms each (the loader checksums every file), so runs read a handful of large
+    archives sequentially instead and work from local disk.
     """
     import os
-    import shutil
     import time
-    from concurrent.futures import ThreadPoolExecutor
-    t = time.time(); files = []
-    for root, dirs, names in os.walk(src):
-        dirs[:] = [d for d in dirs if d != '_upload']
-        rel = os.path.relpath(root, src)
-        os.makedirs(os.path.join(dst, rel), exist_ok=True)
-        files += [os.path.join(rel, n) for n in names]
-    with ThreadPoolExecutor(workers) as pool:
-        list(pool.map(lambda f: shutil.copyfile(os.path.join(src, f), os.path.join(dst, f)), files))
-    print(f'staged {len(files)} files in {time.time() - t:.0f}s', flush=True)
-    return len(files), time.time() - t
+    t = time.time()
+    os.makedirs(dst, exist_ok=True)
+    for tar in sorted(Path(tars).glob('*.tar')):
+        subprocess.run(['tar', 'xf', str(tar), '-C', dst, '--strip-components=1'], check=True)
+    print(f'staged {len(list(Path(tars).glob("*.tar")))} archives in {time.time() - t:.0f}s', flush=True)
+    return time.time() - t
 
 
-@app.function(cpu=8, memory=16384, timeout=3 * 3600, volumes={'/vol/data': data}, ephemeral_disk=200 * 1024)
+@app.function(cpu=8, memory=16384, timeout=3 * 3600, volumes={'/vol/data': data})
 def stage_test():
     """CPU-only check of how long staging takes (no GPU billed)."""
     return stage()
 
 
-@app.function(gpu='A100-80GB', cpu=8, memory=65536, timeout=24 * 3600, ephemeral_disk=200 * 1024,
+@app.function(gpu='A100-80GB', cpu=8, memory=65536, timeout=24 * 3600,
               volumes={'/vol/data': data, f'{WORK}/runs': runs})
 def arm(name: str):
     stage()

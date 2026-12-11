@@ -3,7 +3,7 @@
 Usage (on the Mac):  python -m scripts.dedupe_arms --arms A1 A2 A4 A5 F1 F2 E6 [--loop 300] [--dry-run]
 
 Each cycle: an arm counts as started on a Slurm host (adroit, ionic) when a job with that name is RUNNING or
-has finished there (its runs/sketchdata/<arm>/ directory holds a timestamped run), and on an AWS instance when
+has finished there (runs/sketchdata/<arm>/DONE); a crashed attempt does not count, and on an AWS instance when
 runs/sketchdata/logs/aws-queue.log says "start <arm>". Once started somewhere, its *pending* jobs on the other
 Slurm hosts are cancelled (scancel by job id, never a running job) and AWS gets runs/sketchdata/<arm>/ELSEWHERE,
 which scripts/aws/queue.sh skips. Two hosts running the same arm at once is only reported.
@@ -32,7 +32,8 @@ def slurm_jobs(host):
 
 def started_dirs(host, arms):
     root = HOSTS[host]['root']
-    cmd = f'cd {shlex.quote(root)} && for a in {" ".join(map(shlex.quote, arms))}; do ls -d runs/sketchdata/$a/2*/run.json >/dev/null 2>&1 && echo $a; done'
+    # Finished arms only (DONE marker): a run folder alone may be a crashed attempt that will be resubmitted.
+    cmd = f'cd {shlex.quote(root)} && for a in {" ".join(map(shlex.quote, arms))}; do [ -f runs/sketchdata/$a/DONE ] && echo $a; done'
     out = remote(host, cmd, timeout=120)
     return set(out.stdout.split()) if out.returncode == 0 else set()
 
