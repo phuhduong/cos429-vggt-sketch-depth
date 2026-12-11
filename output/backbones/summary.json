@@ -1,0 +1,134 @@
+[
+  {
+    "run": "runs/backbones/20261210T154614144242Z_vgg16_pretrained",
+    "label": "vgg16_pretrained",
+    "status": "complete",
+    "backbone": "vgg16",
+    "init": "pretrained",
+    "frozen": false,
+    "input_mode": "prerendered",
+    "trainable_params": 15233345,
+    "total_params": 15233345,
+    "wall_clock_seconds": 1292.2452036670002,
+    "steps": 630,
+    "best_val_absrel": 0.05929421431923888,
+    "eval_complete": true,
+    "eval_objects": 210,
+    "eval_failures": 0,
+    "ordering_accuracy": 0.636534797303805,
+    "absrel": 0.06395902678852301,
+    "normal_mean_deg": 38.5007545016251,
+    "ordering_vs_flat_ci": [
+      0.614648598587829,
+      0.6585134191595309
+    ],
+    "flat_ordering_accuracy": 0.0,
+    "flat_absrel": 0.06617724506583264,
+    "opensketch_complete": true,
+    "opensketch_accuracy": 0.6171657652002396,
+    "opensketch_objects": 12,
+    "opensketch_design_bootstrap_95ci": [
+      0.576678572025191,
+      0.6553413644619224
+    ]
+  },
+  {
+    "run": "runs/backbones/20261210T160751283978Z_vgg16_random",
+    "label": "vgg16_random",
+    "status": "complete",
+    "backbone": "vgg16",
+    "init": "random",
+    "frozen": false,
+    "input_mode": "prerendered",
+    "trainable_params": 15233345,
+    "total_params": 15233345,
+    "wall_clock_seconds": 844.072437166993,
+    "steps": 630,
+    "best_val_absrel": 0.06171396014844943,
+    "eval_complete": true,
+    "eval_objects": 210,
+    "eval_failures": 0,
+    "ordering_accuracy": 0.5883580058113387,
+    "absrel": 0.06523058523462726,
+    "normal_mean_deg": 38.14262355330878,
+    "ordering_vs_flat_ci": [
+      0.5677516280575658,
+      0.6082071163697806
+    ],
+    "flat_ordering_accuracy": 0.0,
+    "flat_absrel": 0.06617724506583264,
+    "opensketch_complete": true,
+    "opensketch_accuracy": 0.5326074637419121,
+    "opensketch_objects": 12,
+    "opensketch_design_bootstrap_95ci": [
+      0.49627206489627307,
+      0.573647941516535
+    ]
+  },
+  {
+    "run": "runs/backbones/20261210T162200032422Z_resnet50_pretrained",
+    "label": "resnet50_pretrained",
+    "status": "complete",
+    "backbone": "resnet50",
+    "init": "pretrained",
+    "frozen": false,
+    "input_mode": "prerendered",
+    "trainable_params": 24419905,
+    "total_params": 24419905,
+    "wall_clock_seconds": 627.4158704590227,
+    "steps": 630,
+    "best_val_absrel": 0.057513404113002174,
+    "eval_complete": true,
+    "eval_objects": 210,
+    "eval_failures": 0,
+    "ordering_accuracy": 0.6461519566030961,
+    "absrel": 0.06706880702352326,
+    "normal_mean_deg": 38.73796872093559,
+    "ordering_vs_flat_ci": [
+      0.6229809941678571,
+      0.6693092442313497
+    ],
+    "flat_ordering_accuracy": 0.0,
+    "flat_absrel": 0.06617724506583264,
+    "opensketch_complete": true,
+    "opensketch_accuracy": 0.5321919363690109,
+    "opensketch_objects": 12,
+    "opensketch_design_bootstrap_95ci": [
+      0.49123496333150507,
+      0.5745217270495365
+    ]
+  },
+  {
+    "run": "runs/backbones/20261210T163230014904Z_dinov2_vits14_frozen",
+    "label": "dinov2_vits14_frozen",
+    "status": "complete",
+    "backbone": "dinov2_vits14",
+    "init": "pretrained",
+    "frozen": true,
+    "input_mode": "prerendered",
+    "trainable_params": 485889,
+    "total_params": 22542465,
+    "wall_clock_seconds": 481.26203908299794,
+    "steps": 630,
+    "best_val_absrel": 0.05053594929238538,
+    "eval_complete": true,
+    "eval_objects": 210,
+    "eval_failures": 0,
+    "ordering_accuracy": 0.7001046265052521,
+    "absrel": 0.05802720540529262,
+    "normal_mean_deg": 37.979336537691964,
+    "ordering_vs_flat_ci": [
+      0.6761820794560084,
+      0.7249168594129594
+    ],
+    "flat_ordering_accuracy": 0.0,
+    "flat_absrel": 0.06617724506583264,
+    "opensketch_complete": true,
+    "opensketch_accuracy": 0.7086482903787497,
+    "opensketch_objects": 12,
+    "opensketch_design_bootstrap_95ci": [
+      0.6630603035243289,
+      0.7568000259529829
+    ]
+  }
+]

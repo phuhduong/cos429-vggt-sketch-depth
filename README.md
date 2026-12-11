@@ -19,6 +19,9 @@ for the follow-up to the 250-object evaluation.
 See [the ten-condition geometry suite](docs/geometry-suite.md) for the 500/1,000-object
 adaptation queue, camera diagnostics, original-image projections and PDF reports.
 
+See [conventional-backbone baselines](docs/backbone-baselines.md) for the VGG-16 /
+ResNet-50 / DINOv2 depth-from-sketch comparison (independent of VGGT).
+
 ```bash
 source .venv/bin/activate
 streamlit run app.py
