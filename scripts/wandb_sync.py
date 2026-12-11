@@ -180,7 +180,7 @@ DESCRIPTIONS = {
     'E1': 'CAD2Sketch', 'E2': 'CAD2Sketch + mask',
     'E3': 'G-Objaverse design sketches', 'E4': 'G-Objaverse design sketches + mask',
     'E5': 'ABO design sketches', 'E6': 'ABO design sketches + mask',
-    'E7': 'all sources mixed', 'E8': 'all sources mixed + mask', 'E9': 'all sources, equal weight per source',
+    'E7': 'all sources mixed', 'E8': 'all sources mixed + mask', 'E9': 'all sources, equal weight per source', 'E11': 'G-Objaverse design sketches, 12 views per object',
     'A1': 'E3 + multi-scale depth-normal loss', 'A2': 'E3 + virtual-normal loss', 'A3': 'E3 + ranking loss',
     'A4': 'E3 + camera head (multi-task)', 'A5': 'E3 + point head (joint)',
     'F1': 'CAD2Sketch re-render, fixed 39.6 deg', 'F2': 'CAD2Sketch re-render, FOV 15-55 deg',
