@@ -3,7 +3,7 @@
 Setup (once): data goes to the Modal volume `vggt-data2` (VolumeFS v2) as tar chunks under /_upload (see docs), then
     modal run scripts/modal/app.py::unpack
 Run an arm (detached; stages the data to local disk first, resumes from the runs volume if restarted):
-    modal run --detach scripts/modal/app.py::arm --name A2
+    modal run --detach scripts/modal/app.py::arm --name A2 [--runner scripts/run_ds.sh]
 Fetch results:  modal volume get vggt-runs sketchdata/A2 <local dir>
 Packages are pinned to the clusters' environment (scripts/modal/requirements.txt = Adroit's pip freeze).
 """
@@ -72,7 +72,8 @@ def stage_test():
 
 @app.function(gpu='A100-80GB', cpu=8, memory=65536, timeout=24 * 3600,
               volumes={'/vol/data': data, f'{WORK}/runs': runs})
-def arm(name: str):
+def arm(name: str, runner: str = 'scripts/aws/run_e.sh'):
+    """runner: scripts/aws/run_e.sh (all evaluations) or scripts/run_ds.sh (DifferSketching only: G and V arms)."""
     stage()
     stop = threading.Event()
 
@@ -84,7 +85,7 @@ def arm(name: str):
     Path(f'{WORK}/runs/sketchdata/logs').mkdir(parents=True, exist_ok=True)
     try:
         with open(f'{WORK}/runs/sketchdata/logs/{name}-modal.log', 'a') as log:
-            proc = subprocess.Popen(['bash', 'scripts/aws/run_e.sh', name], cwd=WORK, stdout=subprocess.PIPE,
+            proc = subprocess.Popen(['bash', runner, name], cwd=WORK, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, text=True)
             for line in proc.stdout:
                 print(line, end='', flush=True)
