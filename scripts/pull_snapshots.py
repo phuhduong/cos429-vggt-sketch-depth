@@ -76,15 +76,31 @@ def pull(host, rel, dest):
     return local
 
 
-def score(local, device):
-    out = local.parent / f'{local.stem}-selection'
+def score(local, device, split='selection'):
+    out = local.parent / f'{local.stem}-{split}'
     results = out / 'results.json'
     if not (results.exists() and json.loads(results.read_text()).get('complete')):
         subprocess.run([sys.executable, '-m', 'scripts.benchmark_differsketching', '--weights', str(local), '--out', str(out),
-                        '--device', device, '--split', 'selection'], check=True)
+                        '--device', device, '--split', split], check=True)
     groups = json.loads(results.read_text())['groups']
-    return {head: {k: groups[head]['split=selection'][k]['value'] for k in ('ordering_accuracy', 'absrel', 'normal_mean_deg')}
+    return {head: {k: groups[head][f'split={split}'][k]['value'] for k in ('ordering_accuracy', 'absrel', 'normal_mean_deg')}
             for head in ('depth', 'point')}
+
+
+def score_best_heldout(board, baseline, device):
+    """Each arm's best snapshot (chosen on the selection split) is also scored once on the held-out split,
+    the number to report for it. Re-done if a better snapshot of the arm appears later."""
+    best = {}
+    for k, v in board.items():
+        if 'scores' in v and Path(v['path']).exists() and (v['arm'] not in best or rank_key(v, baseline) > rank_key(board[best[v['arm']]], baseline)):
+            best[v['arm']] = k
+    for arm, k in sorted(best.items()):
+        if 'heldout' not in board[k]:
+            board[k]['heldout'] = score(Path(board[k]['path']), device, 'heldout')
+            d = board[k]['heldout']['depth']
+            print(f"held-out {k}: ordering {100 * d['ordering_accuracy']:.2f} absrel {d['absrel']:.4f} normal {d['normal_mean_deg']:.2f}", flush=True)
+            return True  # one per cycle, so new snapshots keep being pulled promptly
+    return False
 
 
 def rank_key(entry, baseline):
@@ -141,6 +157,8 @@ def cycle(dest, device, budget_gb, hosts, legacy=()):
                 d = board[key]['scores']['depth']
                 print(f"scored {key}: ordering {100 * d['ordering_accuracy']:.2f} absrel {d['absrel']:.4f} "
                       f"normal {d['normal_mean_deg']:.2f}", flush=True)
+    if score_best_heldout(board, baseline, device):
+        board_path.write_text(json.dumps(board, indent=1, sort_keys=True))
     prune(dest, board, baseline, budget_gb)
     board_path.write_text(json.dumps(board, indent=1, sort_keys=True))
 
