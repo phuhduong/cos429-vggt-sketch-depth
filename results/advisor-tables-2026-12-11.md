@@ -227,7 +227,7 @@ as count.
 |---|---|---|---|---|---|
 | V2 | 2 × 10k (spread) | 78.4 | 79.4 | 32.4 | 0.030 |
 | E3 | 4 × 10k (bunched) | 77.5 | 78.7 | 35.5 | |
-| V5 | 5 × 10k (spread) | running | | | |
+| V5 | 5 × 10k (spread) | 78.9 | 79.9 | 32.9 | 0.031 |
 | E11 | 12 × 10k (spread) | **80.4** | **80.4** | **31.9** | **0.029** |
 | V20 | 20 × 10k (spread) | running | | | |
 | E12 | 4 × 20k (bunched) | 80.2 | 79.8 | 32.2 | 0.032 |
@@ -238,6 +238,8 @@ Paired bootstrap vs E3 final (* = 95% CI excludes 0):
 |---|---|---|---|---|
 | V2 | selection (42 models) | +0.92 [-0.47, +2.38] | -3.09 [-3.99, -2.18]* | -0.0044 [-0.0056, -0.0031]* |
 | V2 | held-out (83 models) | +0.73 [-0.26, +1.72] | -2.75 [-3.46, -2.03]* | -0.0036 [-0.0048, -0.0024]* |
+| V5 | selection (42 models) | +1.47 [+0.20, +2.69]* | -2.57 [-3.54, -1.71]* | -0.0033 [-0.0042, -0.0023]* |
+| V5 | held-out (83 models) | +1.22 [+0.58, +1.89]* | -2.18 [-2.77, -1.62]* | -0.0019 [-0.0027, -0.0010]* |
 | E11 | selection (42 models) | +2.95 [+1.57, +4.44]* | -3.54 [-4.67, -2.57]* | -0.0047 [-0.0059, -0.0035]* |
 | E11 | held-out (83 models) | +1.75 [+0.84, +2.64]* | -3.44 [-4.19, -2.75]* | -0.0035 [-0.0047, -0.0023]* |
 | E12 | selection (42 models) | +2.70 [+1.42, +4.14]* | -3.27 [-4.20, -2.34]* | -0.0023 [-0.0035, -0.0013]* |
@@ -245,8 +247,17 @@ Paired bootstrap vs E3 final (* = 95% CI excludes 0):
 
 Both kinds of extra data help significantly. Per new drawing, more views of the same objects (E11: 3× the drawings) beat
 more objects (E12: 2× the drawings) on held-out ordering and AbsRel, though the two CIs overlap. Within the spread-view
-series, going from 2 to 12 views adds about +1.0 held-out ordering (79.4 → 80.4) and −0.5° normals; V5 and V20 fill in
-the curve.
+series, the curve is shallow and not monotone. Paired bootstrap vs V2 (2 spread views), held-out:
+
+| Arm | Ordering Δ [95% CI] | Normals Δ° [95% CI] | AbsRel Δ [95% CI] |
+|---|---|---|---|
+| V5 (5 views) | +0.49 [-0.29, +1.36] | +0.57 [+0.05, +1.04]* | +0.0017 [+0.0007, +0.0027]* |
+| E11 (12 views) | +1.03 [-0.01, +2.10] | -0.70 [-1.24, -0.14]* | +0.0001 [-0.0011, +0.0013] |
+
+Going from 2 to 12 spread views adds about +1 ordering (borderline) and −0.7° normals; 5 views is slightly worse than 2 on
+normals and AbsRel. With one seed per arm, differences under ~1 point are within run-to-run noise. Most of the benefit of
+more data per object comes from spreading the views; adding views beyond two gives a small further gain. V20 completes the
+curve.
 
 ## 6. Conventional backbones (teammate's branch, for context)
 
