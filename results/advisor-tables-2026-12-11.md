@@ -170,6 +170,32 @@ Every augmentation finished so far helps significantly on held-out models. Combi
 Singly, the homography gives +1.7 / −2.8°, strokes +1.3 / −2.0° (and the best AbsRel), re-drawing +0.7 / −1.9°. Both still sit below the late-training peak of E3 (81.3 at 30k), so they reduce, but do not remove, the
 decline after ~20k updates.
 
+## 8. More data per object and more objects (V series, E11, E12): E3's recipe, 50k updates, DifferSketching only
+
+E3 uses 4 design-sketch views per object over 10k G-Objaverse objects. The V arms change the views per object (same objects);
+E12 doubles the objects (20k, 4 views). Same 50k updates everywhere, so more data means fewer repeats, not more training.
+
+| ID | Views × objects | Ordering, sel | Ordering, held-out | Normals ° (sel) | AbsRel |
+|---|---|---|---|---|---|
+| V2 | 2 × 10k | running | | | |
+| E3 | 4 × 10k | 77.5 | 78.7 | 35.5 | |
+| V5 | 5 × 10k | running | | | |
+| E11 | 12 × 10k | **80.4** | **80.4** | **31.9** | **0.029** |
+| V20 | 20 × 10k | running | | | |
+| E12 | 4 × 20k | 80.2 | 79.8 | 32.2 | 0.032 |
+
+Paired bootstrap vs E3 final (* = 95% CI excludes 0):
+
+| Arm | Split | Ordering Δ [95% CI] | Normals Δ° [95% CI] | AbsRel Δ [95% CI] |
+|---|---|---|---|---|
+| E11 | selection (42 models) | +2.95 [+1.57, +4.44]* | -3.54 [-4.67, -2.57]* | -0.0047 [-0.0059, -0.0035]* |
+| E11 | held-out (83 models) | +1.75 [+0.84, +2.64]* | -3.44 [-4.19, -2.75]* | -0.0035 [-0.0047, -0.0023]* |
+| E12 | selection (42 models) | +2.70 [+1.42, +4.14]* | -3.27 [-4.20, -2.34]* | -0.0023 [-0.0035, -0.0013]* |
+| E12 | held-out (83 models) | +1.15 [+0.22, +2.09]* | -3.01 [-3.76, -2.28]* | -0.0007 [-0.0020, +0.0010] |
+
+Both kinds of extra data help significantly. Per new drawing, more views of the same objects (E11: 3× the drawings) beat
+more objects (E12: 2× the drawings) on held-out ordering and AbsRel, though the two CIs overlap.
+
 ## 6. Conventional backbones (teammate's branch, for context)
 
 500 objects, Informative Drawings (contour style), 630 updates, small conv decoder; synthetic test = 210 objects (as in sections 1–2).
