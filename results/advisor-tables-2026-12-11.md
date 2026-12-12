@@ -17,7 +17,7 @@ V2 minus E3 on the 83 held-out DifferSketching models (paired bootstrap, 95% CI)
 significant), normals −2.75° [−3.46, −2.03] and AbsRel −0.0036 [−0.0048, −0.0024] (both significant). Half as many
 drawings, from cameras spread around the object, give equal depth ordering and clearly better surface shape. So when
 choosing training views, cover the object from different sides before adding more views; and comparisons with E3
-(and E12, E9, which use the same bunched views 0–3) mix view count with view spread. Details: section 8.
+(and E12, and the G-Objaverse part of E9, which use the same bunched views 0–3) mix view count with view spread. Details: section 8.
 
 ## 1. First ablation: learning rate, 500 objects, head-only (Informative Drawings input)
 
