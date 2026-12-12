@@ -1,0 +1,28 @@
+{
+  "root": "data20",
+  "mode": "depth",
+  "trainable": [
+    "depth_head.*",
+    "aggregator.*"
+  ],
+  "init": "pretrained",
+  "size": 518,
+  "views": 1,
+  "lr": 1e-06,
+  "grad_accum": 1,
+  "workers": 0,
+  "device": "cuda",
+  "seed": 20261207,
+  "wandb_mode": "disabled",
+  "progress_every": 500,
+  "checkpoint_every": 0,
+  "cpu_threads": 1,
+  "consistency_weight": 0,
+  "save_best": false,
+  "max_updates": 50000,
+  "runs": "runs/sketchdata/V20",
+  "epochs": 5,
+  "dataset": "data20/datasets/shape-adaptation-10k-v2-20view-design-sketch",
+  "snapshot_every": 10000,
+  "snapshot_keep": 2
+}

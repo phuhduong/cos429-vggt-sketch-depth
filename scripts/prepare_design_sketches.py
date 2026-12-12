@@ -5,6 +5,7 @@ Each drawing's randomness is seeded by its object/view key, so regeneration is e
 Run sharded (--shard i --shards n) on CPU nodes, then once unsharded to verify and freeze versions.
 """
 import argparse
+import os
 import hashlib
 import json
 import time
@@ -18,7 +19,7 @@ from sketch_depth.geometry import camera, read_depth, transform, unproject
 from sketch_depth.manifests import digest, load_version, save_version
 from scripts.geometry_suite_arm import write
 
-ROOT = Path('data')
+ROOT = Path(os.environ.get('GOBJ_ROOT', 'data'))  # GOBJ_ROOT=data20: a separate index for the V20 arm
 RECIPE = {'name': 'design-sketch-v1', 'source_code_sha256': None,
           'input': 'True depth, object mask, camera, and the object bbox from all indexed views (0.5-99.5 pct of points)',
           'output': 'Grayscale ink on white, rendered at 512 px, INTER_AREA resize to 518, RGB replicated',

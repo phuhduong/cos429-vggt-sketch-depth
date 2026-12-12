@@ -24,7 +24,7 @@ from pathlib import Path
 from sketch_depth.manifests import load_version, save_version, safe_id
 from sketch_depth.source import BASE, download, prepare_object
 
-ROOT = Path('data')
+ROOT = Path(os.environ.get('GOBJ_ROOT', 'data'))  # GOBJ_ROOT=data20: a separate index for the V20 arm
 PARENT = 'shape-adaptation-10k-v1'
 # Defaults build E11 (12 views). Other view sets (the V series) come from the environment, which pool workers
 # inherit: GOBJ_VIEWS=0,12 GOBJ_NAME=shape-adaptation-10k-v2-2view python -m scripts.gobj_more_views version
