@@ -53,17 +53,21 @@ def test_published_normal_convention_round_trip(tmp_path):
     assert check_view(depth, flipped, valid, K)['median_normal_deg'] > 10
 
 
-def test_dataset_sample_matches_geometry(tmp_path):
+def c2s_version(tmp_path, normals=None, drawing=(0, 0, 0, 0)):
+    """A one-view CAD2Sketch version of a cube (train/validation/test rows); returns root, version, rows."""
     root = tmp_path / 'data'
     v, f = read_obj(cube(tmp_path))
     K, R, eye = camera(v, 55, 40, 1.4, size=64)
     depth = raycast_depth(v, f, K, R, eye, size=64)
+    if normals == 'true':
+        normals = np.zeros((64, 64, 3))
+        normals[:-1, :-1] = normals_from_depth(depth, K)
     geo = root / 'c2s/geometry/1/a.npz'
     geo.parent.mkdir(parents=True)
-    np.savez_compressed(geo, depth=depth, normals=np.zeros((64, 64, 3), np.float16))
+    np.savez_compressed(geo, depth=depth, normals=(np.zeros((64, 64, 3)) if normals is None else normals).astype(np.float16))
     png = root / 'c2s/1/npr.png'
     png.parent.mkdir(parents=True)
-    Image.new('RGBA', (64, 64), (0, 0, 0, 0)).save(png)
+    Image.new('RGBA', (64, 64), drawing).save(png)
     files = {'geometry': 'c2s/geometry/1/a.npz', 'npr': 'c2s/1/npr.png'}
     index = {'views': {'0': {'K': K.tolist(), 'files': files, 'sha256': {k: digest((root / p).read_bytes()) for k, p in files.items()}}}}
     (root / 'c2s/index').mkdir(parents=True)
@@ -73,6 +77,11 @@ def test_dataset_sample_matches_geometry(tmp_path):
         rows.append({'object_id': f'c2s-{i}', 'source_id': f'cad2sketch/{i}', 'split': split, 'views': '0'})
     version = save_version(root / 'datasets', 'c2s-test', rows, metadata={'loader': 'cad2sketch', 'index': 'c2s/index',
                                                                          'styles': ['npr'], 'label_kind': 'depth'})
+    return root, version, rows
+
+
+def test_dataset_sample_matches_geometry(tmp_path):
+    root, version, rows = c2s_version(tmp_path)
     ds = Cad2SketchDataset(root, version, 'train', size=28, training=True)
     s = ds[0]
     assert s['images'].shape == (1, 3, 28, 28) and float(s['images'].min()) == 1.  # transparent -> white paper
@@ -84,3 +93,33 @@ def test_dataset_sample_matches_geometry(tmp_path):
     with pytest.raises(ValueError, match='cad2sketch/<id>'):
         save_version(root / 'datasets', 'bad', [{**rows[0], 'source_id': '1/2'}],
                      metadata={'loader': 'cad2sketch'})
+
+
+def test_augmented_sample_keeps_labels_consistent(tmp_path):
+    root, version, _ = c2s_version(tmp_path, normals='true', drawing=(0, 0, 0, 255))
+    aug = {'homography': {'p': 1., 'max_deg': 10, 'roll_deg': 10, 'zoom': [.9, 1.1], 'shift': .05},
+           'strokes': {'p': 1.}, 'hatching': {'p': 1.}, 'redraw': True}
+    ds = Cad2SketchDataset(root, version, 'train', size=64, training=True, augment=aug)
+    assert set(k for k, v in ds.augment.items() if v) == {'homography', 'strokes', 'hatching'}  # redraw: no cache
+    plain = Cad2SketchDataset(root, version, 'train', size=64, training=True)[0]
+    changed = 0
+    for epoch in range(4):
+        ds.epoch = epoch
+        s = ds[0]
+        changed += not torch.equal(s['depths'], plain['depths'])
+        # Each cube face is a plane: its warped 3D points must be orthogonal to its (rotated) label normal.
+        # (Finite differences on a nearest-warped depth map follow the old pixel grid, so fit planes instead.)
+        m = s['point_masks'][0].numpy()
+        pts, label = s['reference_points'][0].numpy()[m], s['normals'][0].numpy()[m]
+        faces, which = np.unique(np.round(label, 1), axis=0, return_inverse=True)
+        for f in range(len(faces)):
+            sel = which.ravel() == f
+            if sel.sum() < 30:
+                continue
+            centred = pts[sel] - pts[sel].mean(0)
+            plane = np.linalg.svd(centred, full_matrices=False)[2][-1]
+            n = label[sel].mean(0) / np.linalg.norm(label[sel].mean(0))
+            assert np.degrees(np.arccos(min(1., abs(plane @ n)))) < 2.5
+    assert changed  # the homography moved the camera at least once
+    with pytest.raises(ValueError, match='training-only'):
+        Cad2SketchDataset(root, version, 'validation', size=64, augment=aug)

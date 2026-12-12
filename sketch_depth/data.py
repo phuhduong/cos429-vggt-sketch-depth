@@ -224,8 +224,6 @@ def open_dataset(root, version, split, **kwargs):
     if loader == 'cad2sketch':
         from .cad2sketch import Cad2SketchDataset
         kwargs.pop('canny_fraction', None)
-        if kwargs.pop('augment', None):
-            raise ValueError('augment is not implemented for CAD2Sketch')
         return Cad2SketchDataset(root, version, split, **kwargs)
     raise ValueError(f'Unknown dataset loader {loader!r}')
 

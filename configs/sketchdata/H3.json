@@ -1,0 +1,53 @@
+{
+  "root": "data12",
+  "mode": "depth",
+  "trainable": [
+    "depth_head.*",
+    "aggregator.*"
+  ],
+  "init": "pretrained",
+  "size": 518,
+  "views": 1,
+  "lr": 1e-06,
+  "grad_accum": 1,
+  "workers": 3,
+  "device": "cuda",
+  "seed": 20261207,
+  "wandb_mode": "disabled",
+  "progress_every": 500,
+  "checkpoint_every": 0,
+  "cpu_threads": 1,
+  "consistency_weight": 0,
+  "save_best": false,
+  "max_updates": 50000,
+  "runs": "runs/sketchdata/H3",
+  "epochs": 3,
+  "sources": [
+    "data12/datasets/shape-adaptation-10k-v2-12view-design-sketch",
+    "data12/datasets/cad2sketch-v1",
+    "data12/datasets/abo-v1-design-sketch"
+  ],
+  "validation_dataset": "data/datasets/shape-adaptation-10k-v1-design-sketch",
+  "source_weighting": "equal",
+  "snapshot_every": 10000,
+  "snapshot_keep": 2,
+  "augment": {
+    "redraw": true,
+    "strokes": {
+      "p": 0.7
+    },
+    "homography": {
+      "p": 0.7,
+      "max_deg": 10,
+      "roll_deg": 10,
+      "zoom": [
+        0.85,
+        1.15
+      ],
+      "shift": 0.05
+    },
+    "hatching": {
+      "p": 0.4
+    }
+  }
+}

@@ -139,8 +139,19 @@ class Cad2SketchDataset(Dataset):
     """Single-view samples: a CAD2Sketch drawing, ray-cast depth/mask, published normals, exact intrinsics."""
     single_view_only = True
 
-    def __init__(self, root, version, split, size=518, views=1, training=False, verify=True):
+    # Augmentations that apply to CAD2Sketch's own drawings. redraw and style_mix swap in drawings from a
+    # design-sketch cache, which CAD2Sketch does not have (it has its own styles), so they are left off here.
+    AUGMENTS = ('strokes', 'hatching', 'homography')
+
+    def __init__(self, root, version, split, size=518, views=1, training=False, verify=True, augment=None):
         # Always serves one view; callers that need multi-view batches check single_view_only.
+        if augment and not training:
+            raise ValueError('augment is training-only')
+        from .augment import DEFAULTS
+        if set(augment or {}) - set(DEFAULTS):
+            raise ValueError(f'Unknown augmentations {sorted(set(augment) - set(DEFAULTS))}')
+        merged = {**DEFAULTS, **(augment or {})}
+        self.augment = {k: merged[k] for k in self.AUGMENTS} if augment and any(merged[k] for k in self.AUGMENTS) else None
         self.root, self.version = Path(root), Path(version)
         rows, self.info = load_version(version)
         meta = self.info['metadata']
@@ -162,6 +173,27 @@ class Cad2SketchDataset(Dataset):
     def __len__(self):
         return len(self.rows)
 
+    def _augment(self, object_id, view, drawing, depth, mask, K, normals):
+        """Same order and seeding as SketchDataset: hatching -> strokes -> homography."""
+        from .augment import camera_homography, hatching, stroke_perturb
+        aug = self.augment
+        rng = np.random.default_rng(int(digest(f"{self.info['seed']}:{self.epoch}:{object_id}:aug:{view}".encode())[:16], 16))
+        if aug['hatching'] and rng.random() < aug['hatching'].get('p', 1.):
+            drawing = hatching(drawing, depth, mask, K, rng)
+        if aug['strokes'] and rng.random() < aug['strokes'].get('p', 1.):
+            drawing = stroke_perturb(drawing, rng)
+        if aug['homography'] and rng.random() < aug['homography'].get('p', 1.):
+            hp = {k: v for k, v in aug['homography'].items() if k != 'p'}
+            drawing, depth2, mask2, K2, c2w = camera_homography(drawing, depth, mask, K, np.eye(4), rng, **hp)
+            if K2 is not K:  # applied (not the too-little-in-view fallback): carry the normal labels along
+                r = c2w[:3, :3].T  # old camera frame -> new camera frame
+                hmat = K2 @ r @ np.linalg.inv(K)
+                h, w = depth.shape
+                normals = cv2.warpPerspective(normals, hmat, dsize=(w, h), flags=cv2.INTER_NEAREST) @ r.T.astype(np.float32)
+                normals[~mask2] = 0
+            depth, mask, K = depth2, mask2, K2
+        return drawing, depth, mask, K, normals
+
     def __getitem__(self, i):
         row = self.rows[i]
         ids = row['views'].split(';')
@@ -180,6 +212,8 @@ class Cad2SketchDataset(Dataset):
         drawing = cv2.resize(rgb, (self.size, self.size), interpolation=cv2.INTER_CUBIC)
         _, depth, mask, K = resize_aligned(rgb, depth, mask, K, self.size)
         normals = cv2.resize(normals, (self.size, self.size), interpolation=cv2.INTER_NEAREST_EXACT)
+        if self.augment:
+            drawing, depth, mask, K, normals = self._augment(row['object_id'], view, drawing, depth, mask, K, normals)
         points = unproject(depth, K)
         scale = float(np.linalg.norm(points[mask], axis=-1).mean())
         if not np.isfinite(scale) or scale <= 0:
