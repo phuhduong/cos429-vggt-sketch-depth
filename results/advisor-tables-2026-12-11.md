@@ -19,6 +19,27 @@ drawings, from cameras spread around the object, give equal depth ordering and c
 choosing training views, cover the object from different sides before adding more views; and comparisons with E3
 (and E12, and the G-Objaverse part of E9, which use the same bunched views 0–3) mix view count with view spread. Details: section 8.
 
+**Most of the novice-vs-professional gap is missing and stray lines, not drawing style (G6 on DifferSketching, December 12).**
+Every arm scores about 3.5 ordering points lower on novice sketches than on professional ones, and no improvement so far
+has closed that gap (E3 −3.7, E9 −3.6, G6 −3.3; held-out). We evaluate on DifferSketching's stroke-registered sketches,
+where each stroke is already snapped onto the 3D model, so proportion and placement errors are largely removed. Coverage
+of true geometry, measured per sketch against each view's ground-truth mask and normals (G6, all 125 models):
+
+| Cue | Novice | Professional |
+|---|---|---|
+| Outline covered (ink within 3 px of the true silhouette) | 84.8% | 92.7% |
+| Interior creases covered (normal change > 30°) | 81.1% | 85.8% |
+| Ink outside the object | 5.7% | 2.5% |
+| Total ink (% of pixels) | 3.4 | 3.5 |
+
+Novices use as much ink, but leave gaps in the outline and put more lines off the object. In a linear model of per-sketch
+ordering, controlling for ink amount alone leaves the professional advantage almost unchanged (+3.1 → +3.0 points);
+controlling for coverage shrinks it to +1.2 points. Outline coverage (+1.6 points per +10%) and ink outside the object
+(−2.1 points per +10%) matter most. Correlational, one arm, sketches of the same model are not independent.
+Implication: none of our training drawings (procedural design sketches, CAD2Sketch, Informative Drawings) have broken
+outlines or stray lines, so an augmentation that breaks outlines and adds off-object strokes targets most of the gap.
+Script: scripts/analysis/differsketching_cues.py <dir with ARM/samples>.
+
 ## 1. First ablation: learning rate, 500 objects, head-only (Informative Drawings input)
 
 500 train / 20 validation / 210 test G-Objaverse objects; 5 epochs = 2,500 updates; only the named head trains; final checkpoint reported.
