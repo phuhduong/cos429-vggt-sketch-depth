@@ -3,6 +3,22 @@
 Ordering = depth-order accuracy (%; chance 50). AbsRel after median scale alignment. Normals = mean angular error (deg, lower is better).
 One training seed per row. Sections 1–2 and 3–5 use **different test sets**, so compare rows within a section, not across sections.
 
+## Key findings to keep
+
+**Views spread around the object beat the same number of views bunched on one side (V2 vs E3, December 12).**
+Same 10,000 G-Objaverse objects, same recipe and 50k updates; only the training views differ:
+
+| Arm | Views per object | Which views | Held-out ordering | Normals ° (sel) | AbsRel (sel) |
+|---|---|---|---|---|---|
+| E3 | 4 | 0, 1, 2, 3: neighbouring cameras, one side of the object | 78.7 | 35.5 | |
+| V2 | 2 | 0 and 12: opposite sides of the object | 79.4 | 32.4 | 0.030 |
+
+V2 minus E3 on the 83 held-out DifferSketching models (paired bootstrap, 95% CI): ordering +0.73 [−0.26, +1.72] (not
+significant), normals −2.75° [−3.46, −2.03] and AbsRel −0.0036 [−0.0048, −0.0024] (both significant). Half as many
+drawings, from cameras spread around the object, give equal depth ordering and clearly better surface shape. So when
+choosing training views, cover the object from different sides before adding more views; and comparisons with E3
+(and E12, E9, which use the same bunched views 0–3) mix view count with view spread. Details: section 8.
+
 ## 1. First ablation: learning rate, 500 objects, head-only (Informative Drawings input)
 
 500 train / 20 validation / 210 test G-Objaverse objects; 5 epochs = 2,500 updates; only the named head trains; final checkpoint reported.
