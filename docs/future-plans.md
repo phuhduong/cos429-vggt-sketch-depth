@@ -14,6 +14,8 @@ Ideas we've discussed but aren't running now, with why each is deferred. Planned
    - Deferred until the cheaper augmentations (G series) show how much drawing variety matters.
 2. **More objects and more views together.** 20k objects (E12) × 12 views (E11) is ~240k views and ~600k downloaded
    files. G-Objaverse's server throttles large downloads, so do this only if both E11 and E12 help on their own.
+   Update (December 12): both did (held-out ordering +1.75 and +1.15 over E3, significant), so this is now justified.
+   Prefer views spread around the object over more bunched views (V2 vs E3 finding in the results tables).
 3. **Real photo depth (NYU Depth V2 through Informative Drawings), E10.** Scene-level data next to our object-level
    test sets. If tried, use two mixing ratios (~15% and ~40%) to see whether more helps or hurts.
 4. **CAD-modelling construction lines:** run the CAD2Sketch code on real CAD models (ABC / DeepCAD), with a stroke
@@ -23,8 +25,18 @@ Ideas we've discussed but aren't running now, with why each is deferred. Planned
 ## Training
 
 5. **Multi-view training on the new data:** E3's recipe with mixed 1- and 2-view inputs (`views: "mixed"`, already
-   supported with pair geometry checks). Every E/A/F/G arm so far trains on one view at a time, although combining
-   views is VGGT's main strength.
+   supported with pair geometry checks). Every E/A/F/G/V/H arm so far trains on one view at a time: "views per object"
+   in the V arms means how many camera angles each object has to choose from, one per sample, not VGGT's multi-view
+   input. Combining views is VGGT's main strength.
+   - Evidence so far (first ablation, 500 objects, depth head only, 2,500 updates): mixed-view training did not hurt
+     single-sketch input. Synthetic ordering 82.1 vs 82.0–82.4 over three single-view seeds, normals 26.9° vs
+     26.1–29.0°, same AbsRel; OpenSketch 78.6 vs 79.2–79.3 (12 designs, so weak evidence, but the wrong direction).
+   - Upside is mostly for two-sketch input: synthetic ordering rises from ~82 to ~89 with a second view, but OpenSketch
+     doesn't move (79.3 → 79.4), and designers usually provide one drawing.
+   - Open risk: with the aggregator trainable (as in all current runs), pair training could teach it to rely on the
+     second view and cost single-view accuracy. Untested.
+   - Test: H2's recipe with `views: "mixed"`, scored single-view on DifferSketching against H2 (~10 GPU-hours). A
+     multi-view benchmark would be needed to measure the upside on human sketches.
 6. **Combine the losses that helped:** A1 (multi-scale depth-normal; −1.2° normals, significant) with the best data and
    augmentation recipe. A4 (camera head) only if a second seed confirms its +0.37 ordering gain.
 7. **Second seeds** for the arms we draw conclusions from, to measure run-to-run variation directly.
