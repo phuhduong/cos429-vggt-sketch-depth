@@ -53,12 +53,15 @@ Evaluated on DifferSketching (real human sketches; selection split picks checkpo
 | E4  | G-Objaverse design sketches + mask   | 78.3                  | 79.0                       | 81.3 (step 20k)         | 0.043  | 34.5      | 78.2 / 72.8        |
 | E5  | ABO                                  | 79.2                  | 79.0                       | 81.0 (step 24k)         | 0.034  | 31.2      | 77.8 / **74.6**    |
 | E6  | ABO + mask                           | 80.7                  | 80.2                       |                         | 0.043  | 31.9      | 76.8 / 74.5        |
-| E7  | all sources mixed                    | running               |                            |                         |        |           |                    |
-| E8  | all sources mixed + mask             | running               |                            | 81.3 (step 10k, so far) |        |           |                    |
-| E9  | all sources, equal weight per source | running               |                            | 80.8 (step 10k, so far) |        | 29.7      |                    |
+| E7  | all sources mixed                    | 81.1                  | 81.6                       |                         | 0.033  | 31.5      | 75.1 / 71.8        |
+| E8  | all sources mixed + mask             | 80.2                  | 80.6                       | 81.3 (step 10k)         | 0.042  | 32.0      | 73.6 / 71.0        |
+| E9  | all sources, equal weight per source | **81.8**              | **82.0**                   | 80.8 (step 10k)         | 0.032  | 31.4      | 74.5 / 71.8        |
 | E11 | E3 with 12 views per object (vs 4)   | data being prepared   |                            |                         |        |           |                    |
 
-Takeaways: G-Objaverse design sketches and ABO both give about +6 held-out ordering on human sketches while keeping OpenSketch near pretrained;
+Takeaways: mixing every source with equal weight per source (E9) is the best final model on human sketches (held-out 82.0, +9.4 over
+pretrained); the plain mix (E7) is next (81.6). Mixing costs OpenSketch (E9 74.5 / 71.8 vs E3 79.2 / 73.5). The mask head
+hurts whenever it is added at this scale (E8 < E7, E6 ≈ E5, E4 ≈ E3).
+G-Objaverse design sketches and ABO both give about +6 held-out ordering on human sketches while keeping OpenSketch near pretrained;
 CAD2Sketch hurts OpenSketch badly (and its style was built from OpenSketch strokes, so it is also contaminated).
 Every run peaks at 10k–30k updates and declines after (E3: 81.3 → 77.5), which motivates E11.
 
