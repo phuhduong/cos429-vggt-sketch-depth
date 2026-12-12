@@ -138,6 +138,33 @@ Paired bootstrap vs E3@20k (DifferSketching models resampled, 2,000 draws, depth
 Neither F arm changes ordering. Varying the field of view (F4) gives the largest significant shape gain of any arm so far
 (normals −2.7°, AbsRel −0.003 on held-out), larger than A1's multi-scale normal loss (−1.2°).
 
+## 7. Data augmentation (G series): E3's recipe (50k updates) + one augmentation, DifferSketching only
+
+Augmentations are applied on the fly in training (sketch_depth/augment.py); evaluation inputs are unchanged.
+Baseline is E3 final (sel 77.5, held-out 78.7, normals 35.5°). Samples of every augmentation: scripts/augment_viewer.py.
+
+| ID | Augmentation | Ordering, sel | Ordering, held-out | Normals ° (sel) | AbsRel |
+|---|---|---|---|---|---|
+| G1 | design sketch re-drawn every epoch | 78.7 | 79.4 | 33.0 | 0.032 |
+| G2 | stroke perturbation (thickness, dropout, pressure, blur) | running | | | |
+| G3 | camera-rotation homography (±10° yaw/pitch/roll, zoom 0.85–1.15, shift; depth recomputed) | 78.3 | **80.5** | 32.4 | 0.032 |
+| G4 | style mix (30% Informative Drawings) | running | | | |
+| G5 | hatching from true normals | running | | | |
+| G6 | all of the above | running | | | |
+
+Paired bootstrap vs E3 final (* = 95% CI excludes 0):
+
+| Arm | Split | Ordering Δ [95% CI] | Normals Δ° [95% CI] | AbsRel Δ [95% CI] |
+|---|---|---|---|---|
+| G1 | selection (42 models) | +1.24 [-0.23, +2.73] | -2.48 [-3.55, -1.62]* | -0.0017 [-0.0027, -0.0007]* |
+| G1 | held-out (83 models) | +0.69 [+0.12, +1.31]* | -1.94 [-2.44, -1.44]* | -0.0009 [-0.0017, -0.0001]* |
+| G3 | selection (42 models) | +0.80 [-1.15, +2.31] | -3.07 [-4.04, -2.12]* | -0.0023 [-0.0035, -0.0012]* |
+| G3 | held-out (83 models) | +1.70 [+0.79, +2.63]* | -2.78 [-3.50, -2.06]* | -0.0011 [-0.0020, -0.0001]* |
+
+Both augmentations help significantly on held-out models: the homography gives +1.7 ordering and −2.8° normals, re-drawing
++0.7 and −1.9°. Both still sit below the late-training peak of E3 (81.3 at 30k), so they reduce, but do not remove, the
+decline after ~20k updates.
+
 ## 6. Conventional backbones (teammate's branch, for context)
 
 500 objects, Informative Drawings (contour style), 630 updates, small conv decoder; synthetic test = 210 objects (as in sections 1–2).

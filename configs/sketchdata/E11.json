@@ -1,5 +1,5 @@
 {
-  "root": "data",
+  "root": "data12",
   "mode": "depth",
   "trainable": [
     "depth_head.*",
@@ -22,7 +22,7 @@
   "max_updates": 50000,
   "runs": "runs/sketchdata/E11",
   "epochs": 5,
-  "dataset": "data/datasets/shape-adaptation-10k-v2-12view-design-sketch",
+  "dataset": "data12/datasets/shape-adaptation-10k-v2-12view-design-sketch",
   "snapshot_every": 10000,
   "snapshot_keep": 2
 }
