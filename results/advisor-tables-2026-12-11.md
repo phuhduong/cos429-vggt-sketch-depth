@@ -60,7 +60,7 @@ Evaluated on DifferSketching (real human sketches; selection split picks checkpo
 
 Takeaways: mixing every source with equal weight per source (E9) is the best final model on human sketches (held-out 82.0, +9.4 over
 pretrained); the plain mix (E7) is next (81.6). Mixing costs OpenSketch (E9 74.5 / 71.8 vs E3 79.2 / 73.5). The mask head
-hurts whenever it is added at this scale (E8 < E7, E6 ≈ E5, E4 ≈ E3).
+is inconsistent: it hurts the mix (E8 < E7 by 1.0 held-out), helps ABO (E6 > E5 by 1.2) and is neutral on G-Objaverse (E4 ≈ E3).
 G-Objaverse design sketches and ABO both give about +6 held-out ordering on human sketches while keeping OpenSketch near pretrained;
 CAD2Sketch hurts OpenSketch badly (and its style was built from OpenSketch strokes, so it is also contaminated).
 Every run peaks at 10k–30k updates and declines after (E3: 81.3 → 77.5), which motivates E11.
