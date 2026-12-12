@@ -1,7 +1,8 @@
 """Paired bootstrap over DifferSketching 3D models: each arm vs a baseline run (depth head).
 
-Usage: python3 scripts/bootstrap_vs_baseline.py DIR, where DIR/<run>/samples/*.json are copies of each run's
-differsketching/samples. Baseline folder: E3-20k; arms: A1-A5.
+Usage: python3 scripts/bootstrap_vs_baseline.py DIR [BASELINE [ARM ...]], where DIR/<run>/samples/*.json are copies
+of each run's differsketching/samples. Defaults: baseline E3-20k, arms A1-A5. Compare arms with a baseline trained
+for the same number of updates (20k arms vs E3-20k, 50k arms vs E3's final checkpoint).
 """
 import json, sys, glob, os
 import numpy as np
@@ -17,9 +18,12 @@ def per_model(rows, split, metric):
         if r['head'] == 'depth' and r['split'] == split and r.get(metric) is not None:
             by.setdefault(r['model_key'], []).append(r[metric])
     return {k: np.mean(v) for k, v in by.items()}
-base = load('E3-20k'); rng = np.random.default_rng(0)
+BASE = sys.argv[2] if len(sys.argv) > 2 else 'E3-20k'
+ARMS = sys.argv[3:] or ['A1', 'A2', 'A3', 'A4', 'A5']
+base = load(BASE); rng = np.random.default_rng(0)
+print(f'Baseline: {BASE}')
 print('| Arm | Split | Ordering Δ [95% CI] | Normals Δ° [95% CI] | AbsRel Δ [95% CI] |'); print('|---|---|---|---|---|')
-for arm in ('A1', 'A2', 'A3', 'A4', 'A5'):
+for arm in ARMS:
     rows = load(arm)
     for split in ('selection', 'heldout'):
         cells = []

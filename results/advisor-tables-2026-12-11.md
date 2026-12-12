@@ -61,6 +61,16 @@ Evaluated on DifferSketching (real human sketches; selection split picks checkpo
 Takeaways: mixing every source with equal weight per source (E9) is the best final model on human sketches (held-out 82.0, +9.4 over
 pretrained); the plain mix (E7) is next (81.6). Mixing costs OpenSketch (E9 74.5 / 71.8 vs E3 79.2 / 73.5). The mask head
 is inconsistent: it hurts the mix (E8 < E7 by 1.0 held-out), helps ABO (E6 > E5 by 1.2) and is neutral on G-Objaverse (E4 ≈ E3).
+Paired bootstrap vs E3 final (both 50k updates; same method as section 4):
+
+| Arm | Split | Ordering Δ [95% CI] | Normals Δ° [95% CI] | AbsRel Δ [95% CI] |
+|---|---|---|---|---|
+| E7 | selection (42 models) | +3.59 [+2.11, +5.12]* | -3.92 [-5.08, -2.80]* | -0.0009 [-0.0026, +0.0008] |
+| E7 | held-out (83 models) | +2.79 [+1.91, +3.73]* | -3.93 [-4.78, -3.06]* | -0.0003 [-0.0016, +0.0011] |
+| E9 | selection (42 models) | +4.33 [+2.80, +5.88]* | -4.05 [-5.22, -2.94]* | -0.0016 [-0.0033, -0.0001]* |
+| E9 | held-out (83 models) | +3.25 [+2.34, +4.15]* | -3.94 [-4.79, -3.17]* | -0.0012 [-0.0026, +0.0001] |
+
+Mixing sources is a real, significant gain over G-Objaverse alone at 50k: about +3 ordering and −4° normals on held-out models.
 G-Objaverse design sketches and ABO both give about +6 held-out ordering on human sketches while keeping OpenSketch near pretrained;
 CAD2Sketch hurts OpenSketch badly (and its style was built from OpenSketch strokes, so it is also contaminated).
 Every run peaks at 10k–30k updates and declines after (E3: 81.3 → 77.5), which motivates E11.
@@ -114,7 +124,19 @@ Takeaways:
 All F arms train for 20k updates, so compare them with E3 at 20k (sel 80.8, held-out 81.1, normals 31.2°, OpenSketch 77.5 / 73.0).
 Takeaway: varying the field of view helps normals and AbsRel in both pairs (F2 vs F1: −3.7°; F4 vs F3: −2.1°) but not ordering.
 Re-rendering G-Objaverse at a fixed FOV (F3) is level with E3@20k on ordering and better on OpenSketch view 2 (75.7 vs 73.0).
-Re-rendering CAD2Sketch already removes most of its OpenSketch damage (E2 65.5 → F1 76.3). Bootstrap intervals for F3/F4 not yet computed.
+Re-rendering CAD2Sketch already removes most of its OpenSketch damage (E2 65.5 → F1 76.3).
+
+Paired bootstrap vs E3@20k (DifferSketching models resampled, 2,000 draws, depth head; * = 95% CI excludes 0; normals and AbsRel: lower is better):
+
+| Arm | Split | Ordering Δ [95% CI] | Normals Δ° [95% CI] | AbsRel Δ [95% CI] |
+|---|---|---|---|---|
+| F3 | selection (42 models) | +0.62 [-0.49, +1.73] | -0.75 [-1.40, -0.19]* | -0.0000 [-0.0012, +0.0012] |
+| F3 | held-out (83 models) | +0.11 [-0.66, +0.92] | -0.50 [-0.92, -0.12]* | -0.0003 [-0.0013, +0.0008] |
+| F4 | selection (42 models) | -0.81 [-2.40, +0.56] | -2.85 [-3.64, -2.13]* | -0.0022 [-0.0039, -0.0004]* |
+| F4 | held-out (83 models) | -0.16 [-1.19, +0.82] | -2.66 [-3.21, -2.13]* | -0.0034 [-0.0048, -0.0020]* |
+
+Neither F arm changes ordering. Varying the field of view (F4) gives the largest significant shape gain of any arm so far
+(normals −2.7°, AbsRel −0.003 on held-out), larger than A1's multi-scale normal loss (−1.2°).
 
 ## 6. Conventional backbones (teammate's branch, for context)
 
