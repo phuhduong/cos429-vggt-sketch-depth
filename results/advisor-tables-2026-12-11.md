@@ -179,26 +179,36 @@ decline after ~20k updates.
 E3 uses 4 design-sketch views per object over 10k G-Objaverse objects. The V arms change the views per object (same objects);
 E12 doubles the objects (20k, 4 views). Same 50k updates everywhere, so more data means fewer repeats, not more training.
 
+**Caveat: E3's 4 views are bunched, the V arms' views are spread.** E3 (and E12) use G-Objaverse views 0–3, neighbouring
+cameras on one arc of the orbit. The V arms and E11 spread their views around the orbit (V2: 0, 12; V5: 0, 4, 10, 14, 20;
+E11: every even view 0–22; V20: 20 of the 24). So E3 vs a V arm mixes view count with view spread; the view-count curve
+should be read within V2 → V5 → E11 → V20. V2 matching E3 with half the views shows that spread matters at least as much
+as count.
+
 | ID | Views × objects | Ordering, sel | Ordering, held-out | Normals ° (sel) | AbsRel |
 |---|---|---|---|---|---|
-| V2 | 2 × 10k | running | | | |
-| E3 | 4 × 10k | 77.5 | 78.7 | 35.5 | |
-| V5 | 5 × 10k | running | | | |
-| E11 | 12 × 10k | **80.4** | **80.4** | **31.9** | **0.029** |
-| V20 | 20 × 10k | running | | | |
-| E12 | 4 × 20k | 80.2 | 79.8 | 32.2 | 0.032 |
+| V2 | 2 × 10k (spread) | 78.4 | 79.4 | 32.4 | 0.030 |
+| E3 | 4 × 10k (bunched) | 77.5 | 78.7 | 35.5 | |
+| V5 | 5 × 10k (spread) | running | | | |
+| E11 | 12 × 10k (spread) | **80.4** | **80.4** | **31.9** | **0.029** |
+| V20 | 20 × 10k (spread) | running | | | |
+| E12 | 4 × 20k (bunched) | 80.2 | 79.8 | 32.2 | 0.032 |
 
 Paired bootstrap vs E3 final (* = 95% CI excludes 0):
 
 | Arm | Split | Ordering Δ [95% CI] | Normals Δ° [95% CI] | AbsRel Δ [95% CI] |
 |---|---|---|---|---|
+| V2 | selection (42 models) | +0.92 [-0.47, +2.38] | -3.09 [-3.99, -2.18]* | -0.0044 [-0.0056, -0.0031]* |
+| V2 | held-out (83 models) | +0.73 [-0.26, +1.72] | -2.75 [-3.46, -2.03]* | -0.0036 [-0.0048, -0.0024]* |
 | E11 | selection (42 models) | +2.95 [+1.57, +4.44]* | -3.54 [-4.67, -2.57]* | -0.0047 [-0.0059, -0.0035]* |
 | E11 | held-out (83 models) | +1.75 [+0.84, +2.64]* | -3.44 [-4.19, -2.75]* | -0.0035 [-0.0047, -0.0023]* |
 | E12 | selection (42 models) | +2.70 [+1.42, +4.14]* | -3.27 [-4.20, -2.34]* | -0.0023 [-0.0035, -0.0013]* |
 | E12 | held-out (83 models) | +1.15 [+0.22, +2.09]* | -3.01 [-3.76, -2.28]* | -0.0007 [-0.0020, +0.0010] |
 
 Both kinds of extra data help significantly. Per new drawing, more views of the same objects (E11: 3× the drawings) beat
-more objects (E12: 2× the drawings) on held-out ordering and AbsRel, though the two CIs overlap.
+more objects (E12: 2× the drawings) on held-out ordering and AbsRel, though the two CIs overlap. Within the spread-view
+series, going from 2 to 12 views adds about +1.0 held-out ordering (79.4 → 80.4) and −0.5° normals; V5 and V20 fill in
+the curve.
 
 ## 6. Conventional backbones (teammate's branch, for context)
 
