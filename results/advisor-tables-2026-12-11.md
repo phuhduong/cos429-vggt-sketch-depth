@@ -36,8 +36,9 @@ Novices use as much ink, but leave gaps in the outline and put more lines off th
 ordering, controlling for ink amount alone leaves the professional advantage almost unchanged (+3.1 → +3.0 points);
 controlling for coverage shrinks it to +1.2 points. Outline coverage (+1.6 points per +10%) and ink outside the object
 (−2.1 points per +10%) matter most. Correlational, one arm, sketches of the same model are not independent.
-Implication: none of our training drawings (procedural design sketches, CAD2Sketch, Informative Drawings) have broken
-outlines or stray lines, so an augmentation that breaks outlines and adds off-object strokes targets most of the gap.
+Implication: our training drawings (procedural design sketches, CAD2Sketch, Informative Drawings) have near-complete
+outlines and no off-object lines. Only G2's random stroke dropout (5–25% of strokes, anywhere) breaks outlines, and
+nothing adds stray lines, so an augmentation that targets outline gaps and adds off-object strokes addresses most of the gap.
 Script: scripts/analysis/differsketching_cues.py <dir with ARM/samples>.
 
 ## 1. First ablation: learning rate, 500 objects, head-only (Informative Drawings input)
