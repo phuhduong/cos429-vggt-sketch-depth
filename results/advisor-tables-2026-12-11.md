@@ -52,7 +52,7 @@ Evaluated on DifferSketching (real human sketches; selection split picks checkpo
 | E3  | G-Objaverse design sketches          | 77.5                  | 78.7                       | 81.3 (step 30k)         | 0.034  | 35.5      | 79.2 / 73.5        |
 | E4  | G-Objaverse design sketches + mask   | 78.3                  | 79.0                       | 81.3 (step 20k)         | 0.043  | 34.5      | 78.2 / 72.8        |
 | E5  | ABO                                  | 79.2                  | 79.0                       | 81.0 (step 24k)         | 0.034  | 31.2      | 77.8 / **74.6**    |
-| E6  | ABO + mask                           | running               |                            |                         |        |           |                    |
+| E6  | ABO + mask                           | 80.7                  | 80.2                       |                         | 0.043  | 31.9      | 76.8 / 74.5        |
 | E7  | all sources mixed                    | running               |                            |                         |        |           |                    |
 | E8  | all sources mixed + mask             | running               |                            | 81.3 (step 10k, so far) |        |           |                    |
 | E9  | all sources, equal weight per source | running               |                            | 80.8 (step 10k, so far) |        | 29.7      |                    |
@@ -105,11 +105,13 @@ Takeaways:
 |---|---|---|---|---|---|---|
 | F1 | CAD2Sketch re-rendered, fixed 39.6° FOV | 77.3 | 78.2 | 37.5 | 0.042 | 76.3 / 71.4 |
 | F2 | CAD2Sketch re-rendered, FOV 15–55° | 77.4 | 77.9 | 33.8 | 0.035 | 75.5 / 71.5 |
-| F3 | G-Objaverse re-rendered, fixed FOV | evaluating | | | | |
-| F4 | G-Objaverse re-rendered, FOV 15–55° | evaluating | | | | |
+| F3 | G-Objaverse re-rendered, fixed 39.6° FOV | **81.4** | **81.2** | 30.4 | 0.031 | 78.2 / **75.7** |
+| F4 | G-Objaverse re-rendered, FOV 15–55° | 80.1 | 80.9 | **28.3** | **0.029** | 78.0 / 74.8 |
 
-Takeaway so far: varying the field of view helps normals and AbsRel but not ordering or OpenSketch. Re-rendering CAD2Sketch
-already removes most of its OpenSketch damage (E2 65.5 → F1 76.3).
+All F arms train for 20k updates, so compare them with E3 at 20k (sel 80.8, held-out 81.1, normals 31.2°, OpenSketch 77.5 / 73.0).
+Takeaway: varying the field of view helps normals and AbsRel in both pairs (F2 vs F1: −3.7°; F4 vs F3: −2.1°) but not ordering.
+Re-rendering G-Objaverse at a fixed FOV (F3) is level with E3@20k on ordering and better on OpenSketch view 2 (75.7 vs 73.0).
+Re-rendering CAD2Sketch already removes most of its OpenSketch damage (E2 65.5 → F1 76.3). Bootstrap intervals for F3/F4 not yet computed.
 
 ## 6. Conventional backbones (teammate's branch, for context)
 
