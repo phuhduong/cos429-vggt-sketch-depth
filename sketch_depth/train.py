@@ -101,7 +101,9 @@ def train(config):
            # snapshot_keep caps how many stay on the training disk (oldest removed). Not part of the signature.
            "snapshot_every": 0, "snapshot_keep": None,
            # Training-time augmentations (sketch_depth/augment.py); None = off.
-           "augment": None, **config}
+           "augment": None,
+           # With sources: which sources get the augmentations (None = all), e.g. to leave real drawings untouched.
+           "augment_sources": None, **config}
     if cfg["epochs"] < 1 or cfg["grad_accum"] < 1:
         raise ValueError("epochs and grad_accum must be positive")
     if cfg['lr_schedule'] not in ('constant','warmup_cosine'):
@@ -121,7 +123,8 @@ def train(config):
     if cfg["sources"]:
         # Multi-source training; validation uses one named dataset (default: the first source).
         ds = MixedDataset(cfg["root"], cfg["sources"], "train", weighting=cfg["source_weighting"], seed=cfg["seed"],
-                          size=cfg["size"], views=cfg["views"], training=True, canny_fraction=cfg["canny_fraction"], augment=cfg["augment"])
+                          size=cfg["size"], views=cfg["views"], training=True, canny_fraction=cfg["canny_fraction"], augment=cfg["augment"],
+                          augment_sources=cfg["augment_sources"])
         cfg["dataset"] = cfg["validation_dataset"] or cfg["sources"][0]
     else:
         ds = open_dataset(cfg["root"], cfg["dataset"], "train", size=cfg["size"], views=cfg["views"], training=True,
@@ -155,7 +158,8 @@ def train(config):
     for key, default in (('grad_weight', 1.), ('normal_weight', 0.), ('canny_fraction', 0.), ('max_updates', None),
                          ('background_weight', 0.), ('mask_weight', 0.), ('label_normal_weight', 1.), ('sources', None),
                          ('source_weighting', 'objects'), ('normal_steps', [1]), ('normal_max_jump', None),
-                         ('virtual_normal_weight', 0.), ('rank_weight', 0.), ('camera_weight', 0.), ('augment', None)):
+                         ('virtual_normal_weight', 0.), ('rank_weight', 0.), ('camera_weight', 0.), ('augment', None),
+                         ('augment_sources', None)):
         if cfg[key] != default: signature[key] = cfg[key]
     updates_per_epoch = math.ceil(len(ds)/cfg['grad_accum'])
     total_updates = cfg['epochs']*updates_per_epoch

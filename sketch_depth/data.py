@@ -238,10 +238,16 @@ class MixedDataset(Dataset):
     One epoch has as many items as all sources' objects together.
     """
 
-    def __init__(self, root, sources, split='train', weighting='objects', seed=42, **kwargs):
+    def __init__(self, root, sources, split='train', weighting='objects', seed=42, augment_sources=None, **kwargs):
         if weighting not in ('objects', 'equal'):
             raise ValueError("weighting must be 'objects' or 'equal'")
-        self.sources = [open_dataset(root, s, split, **kwargs) for s in sources]
+        # augment_sources: the sources that get kwargs['augment'] (None = all); the rest train un-augmented.
+        if augment_sources is not None and not set(augment_sources) <= set(sources):
+            raise ValueError('augment_sources must be a subset of sources')
+        augment = kwargs.pop('augment', None)
+        self.sources = [open_dataset(root, s, split, **kwargs,
+                                     augment=augment if augment_sources is None or s in augment_sources else None)
+                        for s in sources]
         if any(len(s) == 0 for s in self.sources):
             raise ValueError('Every mixed source needs objects in the split')
         sizes = np.array([len(s) for s in self.sources], float)

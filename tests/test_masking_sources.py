@@ -134,3 +134,14 @@ def test_training_with_mask_background_and_sources(dataset, tmp_path, monkeypatc
     assert state['signature']['mask_weight'] == .5 and state['signature']['source_weighting'] == 'equal'
     lines = (run / 'metrics.jsonl').read_text().splitlines()
     assert any('loss_mask' in l and 'loss_background' in l for l in lines)
+
+
+def test_mixed_augment_sources_selects_augmented_sources(dataset):
+    root, version = dataset
+    kwargs = dict(size=28, views=1, training=True, augment={'strokes': {'p': 1.}})
+    every = MixedDataset(root, [version], seed=1, **kwargs)
+    none = MixedDataset(root, [version], seed=1, augment_sources=[], **kwargs)
+    assert every.sources[0].augment and none.sources[0].augment is None
+    none[0]
+    with pytest.raises(ValueError, match='subset'):
+        MixedDataset(root, [version], augment_sources=['other-version'], **kwargs)

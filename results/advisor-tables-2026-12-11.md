@@ -149,7 +149,7 @@ Baseline is E3 final (sel 77.5, held-out 78.7, normals 35.5°). Samples of every
 | G2 | stroke perturbation (thickness, dropout, pressure, blur) | **79.1** | 79.9 | 32.9 | **0.030** |
 | G3 | camera-rotation homography (±10° yaw/pitch/roll, zoom 0.85–1.15, shift; depth recomputed) | 78.3 | **80.5** | 32.4 | 0.032 |
 | G4 | style mix (30% Informative Drawings) | running | | | |
-| G5 | hatching from true normals | running | | | |
+| G5 | hatching from true normals | **80.1** | 80.8 | **32.1** | **0.030** |
 | G6 | all of the above | 78.8 | **82.0** | **32.7** | 0.031 |
 
 Paired bootstrap vs E3 final (* = 95% CI excludes 0):
@@ -160,6 +160,8 @@ Paired bootstrap vs E3 final (* = 95% CI excludes 0):
 | G1 | held-out (83 models) | +0.69 [+0.12, +1.31]* | -1.94 [-2.44, -1.44]* | -0.0009 [-0.0017, -0.0001]* |
 | G3 | selection (42 models) | +0.80 [-1.15, +2.31] | -3.07 [-4.04, -2.12]* | -0.0023 [-0.0035, -0.0012]* |
 | G3 | held-out (83 models) | +1.70 [+0.79, +2.63]* | -2.78 [-3.50, -2.06]* | -0.0011 [-0.0020, -0.0001]* |
+| G5 | selection (42 models) | +2.59 [+1.34, +3.98]* | -3.34 [-4.32, -2.46]* | -0.0039 [-0.0050, -0.0030]* |
+| G5 | held-out (83 models) | +2.06 [+1.23, +2.92]* | -2.78 [-3.50, -2.12]* | -0.0030 [-0.0039, -0.0021]* |
 | G2 | selection (42 models) | +1.70 [+1.01, +2.50]* | -2.51 [-3.32, -1.83]* | -0.0037 [-0.0045, -0.0029]* |
 | G2 | held-out (83 models) | +1.28 [+0.58, +1.90]* | -1.96 [-2.50, -1.37]* | -0.0020 [-0.0028, -0.0012]* |
 | G6 | selection (42 models) | +1.40 [-0.68, +2.86] | -2.72 [-3.68, -1.72]* | -0.0027 [-0.0040, -0.0015]* |
@@ -167,7 +169,7 @@ Paired bootstrap vs E3 final (* = 95% CI excludes 0):
 
 Every augmentation finished so far helps significantly on held-out models. Combining them (G6) gives the largest gain:
 +3.3 ordering and −3.3° normals over E3, the same held-out ordering as the best data mix (E9, 82.0) from G-Objaverse alone.
-Singly, the homography gives +1.7 / −2.8°, strokes +1.3 / −2.0° (and the best AbsRel), re-drawing +0.7 / −1.9°. Both still sit below the late-training peak of E3 (81.3 at 30k), so they reduce, but do not remove, the
+Singly, hatching is strongest (+2.1 / −2.8°, significant on both splits), then the homography +1.7 / −2.8°, strokes +1.3 / −2.0° (and the best AbsRel), re-drawing +0.7 / −1.9°. Both still sit below the late-training peak of E3 (81.3 at 30k), so they reduce, but do not remove, the
 decline after ~20k updates.
 
 ## 8. More data per object and more objects (V series, E11, E12): E3's recipe, 50k updates, DifferSketching only
