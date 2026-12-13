@@ -1,3 +1,4 @@
+import math
 # AI-generated implementation. Model/loss implementation remains in the licensed upstream checkout.
 import fnmatch
 import functools
@@ -362,6 +363,58 @@ def ranking_loss(pred, batch, pairs=8192, min_gap=.01, margin=.002, temperature=
     return torch.stack(losses).mean() if losses else d.sum() * 0
 
 
+def _ink_distance(ink, radius):
+    """Chebyshev distance (pixels, truncated at radius) from each pixel to the nearest ink pixel. ink: (N, H, W) bool."""
+    near, dist = ink.float()[:, None], torch.zeros_like(ink, dtype=torch.float32)[:, None]
+    for _ in range(radius):
+        dist = dist + (1 - near)
+        near = torch.nn.functional.max_pool2d(near, 3, 1, 1)
+    return dist[:, 0]
+
+
+def soft_lines(depth, k, jump=.03, crease_deg=35., sharp=8.):
+    """Differentiable line strength in [0, 1] of a depth map: where the sketch generator would draw a line.
+
+    Depth-jump lines (relative depth step to the right/down neighbour above `jump`) and crease lines (normals two
+    pixels apart differ by more than crease_deg), each through a sigmoid so the map has gradients. depth: (N, H, W).
+    Returns (N, H-3, W-3), aligned with the top-left pixel.
+    """
+    d = depth.clamp_min(1e-6)
+    logd = d.log()
+    step = torch.maximum((logd[:, :-1, 1:] - logd[:, :-1, :-1]).abs(), (logd[:, 1:, :-1] - logd[:, :-1, :-1]).abs())
+    jumps = torch.sigmoid(sharp * (step / jump - 1))[:, :-2, :-2]
+    smooth = torch.nn.functional.avg_pool2d(d[:, None], 3, 1, 1, count_include_pad=False)[:, 0]
+    n = _normals_from_depth(smooth, k, 1)  # (N, H-1, W-1, 3)
+    cos = torch.minimum((n[:, :-2, :-2] * n[:, :-2, 2:]).sum(-1), (n[:, :-2, :-2] * n[:, 2:, :-2]).sum(-1))
+    target = 1 - math.cos(math.radians(crease_deg))
+    creases = torch.sigmoid(sharp * ((1 - cos) / target - 1))
+    return 1 - (1 - jumps) * (1 - creases)
+
+
+def line_consistency_loss(pred, batch, radius=12, recall_weight=0., recall_radius=3, ink_threshold=.5):
+    """Label-free cycle loss: lines implied by the predicted depth should coincide with the ink of the input sketch.
+
+    Precision term: predicted line strength times the distance to the nearest ink (a line where nothing is drawn
+    is penalised, more so the farther it is). Optional recall term: ink with no predicted line within
+    recall_radius pixels. Uses only the input image and the intrinsics, never the depth labels.
+    """
+    d = pred['depth'][..., 0].float()
+    k = batch['intrinsics'].to(d.dtype)
+    images = batch['images']
+    ink = (images.float().mean(-3) < ink_threshold).flatten(0, -3)
+    lines = soft_lines(d.flatten(0, -3), k.flatten(0, -3))
+    h, w = lines.shape[-2:]
+    dist = _ink_distance(ink, radius)[:, :h, :w].to(d.dtype) / radius
+    loss = (lines * dist).mean()
+    if recall_weight:
+        r = 2 * recall_radius + 1
+        near = torch.nn.functional.max_pool2d(lines[:, None], r, 1, recall_radius)[:, 0]
+        inked = ink[:, :h, :w]
+        if inked.any():
+            loss = loss + recall_weight * (1 - near)[inked].mean()
+    return loss
+
+
 def background_loss(pred, batch, margin=.05):
     """Background pixels must be predicted farther than the farthest true object depth (+margin).
 
@@ -406,7 +459,8 @@ def normal_map_loss(pred, batch):
 
 def geometry_loss(pred, batch, mode, depth_weight=1., point_weight=1., consistency_weight=0., confidence_loss=True,
                   grad_weight=1., normal_weight=0., background_weight=0., mask_weight=0., label_normal_weight=1.,
-                  normal_steps=(1,), normal_max_jump=None, virtual_normal_weight=0., rank_weight=0., camera_weight=0.):
+                  normal_steps=(1,), normal_max_jump=None, virtual_normal_weight=0., rank_weight=0., camera_weight=0.,
+                  line_weight=0., line_recall_weight=0.):
     upstream()
     loss_module = importlib.import_module("loss")
     extra_terms, extra = {}, torch.zeros((), device=batch["images"].device)
@@ -464,6 +518,12 @@ def geometry_loss(pred, batch, mode, depth_weight=1., point_weight=1., consisten
         value = ranking_loss(pred, batch)
         total = total + rank_weight * value
         terms['loss_rank'] = float(value.detach())
+    if line_weight:
+        if mode not in ('depth', 'joint'):
+            raise ValueError('Line-consistency loss requires the depth head')
+        value = line_consistency_loss(pred, batch, recall_weight=line_recall_weight)
+        total = total + line_weight * value
+        terms['loss_line'] = float(value.detach())
     if consistency_weight:
         if mode!='joint':raise ValueError('Depth/point consistency requires both heads')
         consistency=depth_point_consistency(pred,batch)

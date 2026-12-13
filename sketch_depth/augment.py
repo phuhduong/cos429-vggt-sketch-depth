@@ -21,6 +21,9 @@ DEFAULTS = {
     'homography': None,  # e.g. {'p': 0.8, 'max_deg': 10, 'roll_deg': 10, 'zoom': [0.85, 1.15], 'shift': 0.05}
     'style_mix': None,   # e.g. {'p': 0.3, 'version': 'data/datasets/shape-adaptation-10k-v1-informative-cuda'}
     'hatching': None,    # e.g. {'p': 0.5}
+    'novice': None,      # e.g. {'p': 0.6}: outline gaps and stray strokes off the object
+    'ink': None,         # e.g. {'p': 0.7}: darker ink, sometimes pure black strokes
+    'construction': None,  # e.g. {'keep': 0.5}: with redraw, the share of drawings that keep construction lines
 }
 
 
@@ -118,3 +121,74 @@ def hatching(image, depth, mask, k, rng, spacing=(6, 12), opacity=(.25, .55), da
     out = image.astype(np.float32)
     out[ink] *= 1 - rng.uniform(*opacity)
     return out.astype(np.uint8)
+
+
+def novice_marks(image, mask, rng, gap=(.05, .30), stray=(.02, .12), reach=40):
+    """Outline gaps and stray strokes, the two cues that separate novice from professional sketches.
+
+    On DifferSketching, novices leave about 15% of the true outline undrawn (professionals 7%) and put 5.7% of
+    their ink off the object (professionals 2.5%); our procedural drawings have complete outlines and no ink off
+    the object. gap: fraction of the outline length erased, in 1-4 runs. stray: ink added off the object, as a
+    fraction of the drawing's ink, as short wobbly strokes near the outline (half follow it, like a misplaced
+    second attempt; half are free). Geometry labels are unchanged: the object is where it was, the drawing is worse.
+    image: HxWx3 uint8, dark ink on white; mask: HxW bool at the same size.
+    """
+    h, w = mask.shape
+    out = image.copy()
+    contours, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    contours = [c[:, 0] for c in contours if len(c) >= 40]
+    if not contours:
+        return out
+    total = sum(len(c) for c in contours)
+    erase = np.zeros((h, w), np.uint8)
+    budget = rng.uniform(*gap) * total
+    for share in rng.dirichlet(np.ones(int(rng.integers(1, 5)))):
+        c = contours[int(rng.choice(len(contours), p=[len(x) / total for x in contours]))]
+        n = int(min(share * budget, .6 * len(c)))
+        if n < 4:
+            continue
+        start = int(rng.integers(len(c)))
+        run = np.take(c, np.arange(start, start + n), axis=0, mode='wrap')
+        cv2.polylines(erase, [run.reshape(-1, 1, 2).astype(np.int32)], False, 1, thickness=9)
+    out[erase > 0] = 255
+    ink_px = int((image[..., 0] < 128).sum())
+    target = rng.uniform(*stray) * ink_px
+    canvas = np.zeros((h, w), np.float32)
+    outside = ~cv2.dilate(mask.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+    for _ in range(14):
+        if (canvas[outside] > .2).sum() >= target:
+            break
+        c = contours[int(rng.integers(len(contours)))]
+        i = int(rng.integers(len(c)))
+        centre = c.mean(0)
+        away = c[i] - centre
+        away = away / (np.linalg.norm(away) + 1e-6)
+        start = c[i] + away * rng.uniform(4, reach)
+        length = int(rng.uniform(15, 90))
+        if rng.random() < .5:   # follows the outline at an offset
+            pts = np.take(c, np.arange(i, i + length), axis=0, mode='wrap').astype(np.float32) + (start - c[i])
+        else:                   # free stroke
+            ang = rng.uniform(0, 2 * np.pi)
+            t = np.linspace(0, length, max(length // 3, 4))[:, None]
+            bend = rng.uniform(-.004, .004) * t ** 2
+            direction, normal = np.array([np.cos(ang), np.sin(ang)]), np.array([-np.sin(ang), np.cos(ang)])
+            pts = start + t * direction + bend * normal
+        pts = pts[::3] + rng.normal(0, .7, pts[::3].shape)
+        cv2.polylines(canvas, [pts.reshape(-1, 1, 2).astype(np.int32)], False, float(rng.uniform(.45, 1.)),
+                      thickness=int(rng.integers(1, 3)), lineType=cv2.LINE_AA)
+    gray = np.minimum(out[..., 0].astype(np.float32), 255. * (1 - canvas))
+    return np.repeat(np.clip(gray, 0, 255).astype(np.uint8)[..., None], 3, axis=-1)
+
+
+def ink_tone(image, rng, gain=(1., 5.), p_binary=.35):
+    """Darker ink, sometimes pure black strokes.
+
+    Our procedural drawings are light pencil (mean ink grey about 150 of 255); DifferSketching's stroke renders are
+    near-black (about 40), OpenSketch's are light (about 155). Scaling the ink covers that range; the binary case
+    gives the hard black strokes of a stroke render. Geometry and line positions are unchanged.
+    """
+    ink = (255. - image[..., 0].astype(np.float32)) * rng.uniform(*gain)
+    if rng.random() < p_binary:
+        ink = cv2.GaussianBlur(np.where(ink > rng.uniform(50, 110), 255., 0.).astype(np.float32), (0, 0), .6)
+    gray = np.clip(255. - ink, 0, 255).astype(np.uint8)
+    return np.repeat(gray[..., None], 3, axis=-1)

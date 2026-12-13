@@ -4,6 +4,9 @@ We test whether fine-tuning VGGT on synthetic sketches improves its depth
 estimates on hand-drawn object sketches. We also test how much a second view of
 the same object helps.
 
+**New here, or an agent picking this up? Start with [INDEX.md](INDEX.md):** what every experiment ID means,
+where each result lives, and which file does what.
+
 ## Design specs
 
 1. [OpenSketch benchmark](docs/opensketch-benchmark.md)

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Train vs test drawings</title>
+<style>
+:root { --surface:#ffffff; --panel:#f6f6f6; --text:#191919; --muted:#666666; --rule:#e2e2e2; --test:#257de0; --train:#f47230; }
+@media (prefers-color-scheme: dark) {
+  :root { --surface:#191919; --panel:#242424; --text:#efefef; --muted:#9c9c9c; --rule:#383838; --test:#338ced; --train:#e76624; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--surface); color:var(--text); font:14px/1.45 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+main { max-width:1500px; margin:0 auto; padding:24px 20px 60px; }
+h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:17px; margin:36px 0 6px; }
+p.lead { color:var(--muted); margin:0 0 8px; max-width:900px; }
+.key { display:flex; gap:18px; margin:10px 0 0; color:var(--muted); font-size:13px; }
+.key i { display:inline-block; width:22px; height:8px; border-radius:4px; margin-right:6px; vertical-align:middle; }
+.stats { display:grid; grid-template-columns:repeat(auto-fill, minmax(430px, 1fr)); gap:14px; margin-top:14px; }
+.card { background:var(--panel); border-radius:8px; padding:12px 14px 10px; }
+.card h3 { margin:0; font-size:14px; } .card .what { color:var(--muted); font-size:12px; margin:1px 0 8px; }
+.row { display:grid; grid-template-columns:190px 1fr 46px; align-items:center; gap:8px; height:22px; font-size:12px; }
+.row .name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.row .val { text-align:right; font-variant-numeric:tabular-nums; }
+.track { position:relative; height:22px; cursor:default; }
+.track .base { position:absolute; left:0; right:0; top:10.5px; height:1px; background:var(--rule); }
+.track .band { position:absolute; top:8px; height:6px; border-radius:3px; opacity:.45; }
+.track .dot { position:absolute; top:5px; width:12px; height:12px; margin-left:-6px; border-radius:50%; border:2px solid var(--panel); }
+.sep { height:1px; background:var(--rule); margin:5px 0; }
+.axis { display:grid; grid-template-columns:190px 1fr 46px; gap:8px; color:var(--muted); font-size:11px; margin-top:2px; }
+.axis div.t { display:flex; justify-content:space-between; }
+.none { color:var(--muted); font-size:11px; }
+#tip { position:fixed; pointer-events:none; background:var(--text); color:var(--surface); padding:6px 9px; border-radius:6px; font-size:12px; display:none; z-index:5; white-space:nowrap; }
+.panes { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:12px; }
+@media (max-width:900px) { .panes { grid-template-columns:1fr; } }
+.pane select { font:inherit; padding:5px 8px; border-radius:6px; border:1px solid var(--rule); background:var(--surface); color:var(--text); max-width:100%; }
+.pane .note { color:var(--muted); font-size:12px; margin:6px 0 10px; min-height:34px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; }
+.grid figure { margin:0; } .grid img { width:100%; display:block; border:1px solid var(--rule); border-radius:4px; background:#fff; }
+.grid figcaption { font-size:10px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+table { border-collapse:collapse; font-size:12px; margin-top:10px; } th, td { padding:4px 9px; border-bottom:1px solid var(--rule); text-align:right; font-variant-numeric:tabular-nums; }
+th:first-child, td:first-child { text-align:left; } details summary { cursor:pointer; color:var(--muted); margin-top:14px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Train vs test drawings</h1>
+<p class="lead">What the model is trained on, next to the human sketches it is tested on. Every tile is the exact 518-pixel input the model receives. Test tiles come only from DifferSketching's selection split and OpenSketch; the held-out split is not shown.</p>
+
+<h2>How the drawings differ, measured</h2>
+<p class="lead">Each row is one group of drawings. The dot is the median image; the band spans the 10th to 90th percentile. A training group whose band does not cover a test group's dot never shows the model that kind of drawing.</p>
+<div class="key"><span><i style="background:var(--test)"></i>Test (human sketches)</span><span><i style="background:var(--train)"></i>Training data</span></div>
+<div class="stats" id="stats"></div>
+<details><summary>Table of medians</summary><div id="table"></div></details>
+
+<h2>Look at them side by side</h2>
+<div class="panes">
+  <div class="pane"><select id="selA" aria-label="Left group"></select><div class="note" id="noteA"></div><div class="grid" id="gridA"></div></div>
+  <div class="pane"><select id="selB" aria-label="Right group"></select><div class="note" id="noteB"></div><div class="grid" id="gridB"></div></div>
+</div>
+</main>
+<div id="tip"></div>
+<script>
+const DATA = /*DATA*/null;
+const q = (v, p) => { if (!v.length) return null; const s = [...v].sort((a, b) => a - b), i = (s.length - 1) * p, lo = Math.floor(i); return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (i - lo); };
+const fmt = x => x == null ? '–' : (Math.abs(x) >= 100 ? x.toFixed(0) : Math.abs(x) >= 10 ? x.toFixed(1) : x.toFixed(2));
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const tip = document.getElementById('tip');
+function summarise(g, key) { const v = g.values[key] || []; return { n: v.length, lo: q(v, .1), mid: q(v, .5), hi: q(v, .9) }; }
+
+const statsBox = document.getElementById('stats');
+for (const s of DATA.stats) {
+  const sums = DATA.groups.map(g => ({ g, ...summarise(g, s.key) }));
+  const have = sums.filter(x => x.n);
+  if (!have.length) continue;
+  let min = Math.min(...have.map(x => x.lo)), max = Math.max(...have.map(x => x.hi));
+  if (min > 0 && min < .35 * max) min = 0;
+  const span = (max - min) || 1; min -= .03 * span; max += .03 * span;
+  const pos = x => 100 * (x - min) / (max - min);
+  const card = el('div', 'card');
+  card.append(el('h3', null, `${s.label} (${s.unit})`), el('div', 'what', s.what));
+  let kind = null;
+  for (const x of sums) {
+    if (kind && x.g.kind !== kind) card.append(el('div', 'sep'));
+    kind = x.g.kind;
+    const row = el('div', 'row');
+    row.append(el('div', 'name', x.g.label));
+    const track = el('div', 'track');
+    if (x.n) {
+      const colour = `var(--${x.g.kind})`;
+      const band = el('div', 'band'); band.style.cssText = `left:${pos(x.lo)}%;width:${Math.max(pos(x.hi) - pos(x.lo), .6)}%;background:${colour}`;
+      const dot = el('div', 'dot'); dot.style.cssText = `left:${pos(x.mid)}%;background:${colour}`;
+      track.append(el('div', 'base'), band, dot);
+      track.onmousemove = e => { tip.style.display = 'block'; tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 12 + 'px';
+        tip.textContent = `${x.g.label}: median ${fmt(x.mid)}, 10th–90th percentile ${fmt(x.lo)}–${fmt(x.hi)} (${x.n} drawings)`; };
+      track.onmouseleave = () => tip.style.display = 'none';
+    } else track.append(el('span', 'none', 'not measurable'));
+    row.append(track, el('div', 'val', x.n ? fmt(x.mid) : ''));
+    card.append(row);
+  }
+  const axis = el('div', 'axis'), ticks = el('div', 't');
+  ticks.append(el('span', null, fmt(min + .03 * span / 1.06)), el('span', null, fmt(max - .03 * span / 1.06)));
+  axis.append(el('div'), ticks, el('div'));
+  card.append(axis);
+  statsBox.append(card);
+}
+
+const table = el('table');
+const head = el('tr'); head.append(el('th', null, 'Group'), ...DATA.stats.map(s => el('th', null, s.label))); table.append(head);
+for (const g of DATA.groups) { const tr = el('tr'); tr.append(el('td', null, `${g.kind === 'test' ? 'Test' : 'Train'}: ${g.label}`), ...DATA.stats.map(s => el('td', null, fmt(summarise(g, s.key).mid)))); table.append(tr); }
+document.getElementById('table').append(table);
+
+function pane(id, start) {
+  const sel = document.getElementById('sel' + id), note = document.getElementById('note' + id), grid = document.getElementById('grid' + id);
+  for (const kind of ['test', 'train']) {
+    const og = document.createElement('optgroup'); og.label = kind === 'test' ? 'Test' : 'Training';
+    for (const g of DATA.groups.filter(g => g.kind === kind)) { const o = el('option', null, g.label); o.value = g.id; og.append(o); }
+    sel.append(og);
+  }
+  const show = () => { const g = DATA.groups.find(g => g.id === sel.value); note.textContent = g.note; grid.replaceChildren(...g.tiles.map(t => {
+    const f = el('figure'), im = el('img'); im.src = t.src; im.alt = t.cap; im.loading = 'lazy'; f.append(im, el('figcaption', null, t.cap)); return f; })); };
+  sel.value = start; sel.onchange = show; show();
+}
+pane('A', DATA.groups[0].id);
+pane('B', (DATA.groups.find(g => g.kind === 'train') || DATA.groups[0]).id);
+</script>
+</body>
+</html>

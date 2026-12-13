@@ -46,7 +46,7 @@ EVAL_NAMES = {'ordering_accuracy': 'DifferSketching ordering accuracy (%)', 'abs
 
 # (collection dir, hosts holding it). runs/adroit on the Mac is a copy of Adroit's and is skipped.
 COLLECTIONS = [
-    ('runs/sketchdata', ('adroit', 'aws', 'aws2', 'ionic')),
+    ('runs/sketchdata', ('adroit', 'aws', 'aws2', 'aws3', 'ionic')),
     ('runs/adroit', ('adroit',)),
     ('runs/geometry-suite', ('mac',)), ('runs/informative-suite', ('mac',)), ('runs/recipe-suite', ('mac',)),
     ('runs/shape-adaptation', ('mac',)), ('runs/shape-adaptation-1000', ('mac',)),

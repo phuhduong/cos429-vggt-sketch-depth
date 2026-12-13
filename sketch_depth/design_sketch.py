@@ -141,13 +141,14 @@ def construction_lines(shape, K, c2w, bbox, rng, p_scaffold=.85, p_guides=.6, p_
     return canvas
 
 
-def design_sketch(depth, mask, K, c2w, bbox, rng):
-    """RGB uint8 drawing (white paper, dark ink)."""
+def design_sketch(depth, mask, K, c2w, bbox, rng, construction=True):
+    """RGB uint8 drawing (white paper, dark ink). construction=False leaves out the scaffold, guide and axis lines."""
     sil, jump, crease = feature_lines(depth, mask, K)
     lines = sil | jump
     if rng.random() < .85:
         lines |= crease
     ink = stylise_raster(lines, rng, wobble=rng.uniform(.5, 2.2), overdraw=int(rng.integers(1, 4)), gap=rng.uniform(0, .25))
-    ink = np.maximum(ink, construction_lines(depth.shape, K, c2w, bbox, rng))
+    if construction:
+        ink = np.maximum(ink, construction_lines(depth.shape, K, c2w, bbox, rng))
     gray = (255 * (1 - np.clip(ink, 0, 1))).astype(np.uint8)
     return np.repeat(gray[..., None], 3, axis=-1)

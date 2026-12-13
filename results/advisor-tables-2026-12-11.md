@@ -32,7 +32,8 @@ of true geometry, measured per sketch against each view's ground-truth mask and 
 | Ink outside the object | 5.7% | 2.5% |
 | Total ink (% of pixels) | 3.4 | 3.5 |
 
-Novices use as much ink, but leave gaps in the outline and put more lines off the object. In a linear model of per-sketch
+Novices use as much ink, but leave gaps in the outline and put more lines off the object. (Correction, December 13:
+the claim below that training drawings have no off-object lines is wrong for the design sketches; see section 10.) In a linear model of per-sketch
 ordering, controlling for ink amount alone leaves the professional advantage almost unchanged (+3.1 → +3.0 points);
 controlling for coverage shrinks it to +1.2 points. Outline coverage (+1.6 points per +10%) and ink outside the object
 (−2.1 points per +10%) matter most. Correlational, one arm, sketches of the same model are not independent.
@@ -229,7 +230,7 @@ as count.
 | E3 | 4 × 10k (bunched) | 77.5 | 78.7 | 35.5 | |
 | V5 | 5 × 10k (spread) | 78.9 | 79.9 | 32.9 | 0.031 |
 | E11 | 12 × 10k (spread) | **80.4** | **80.4** | **31.9** | **0.029** |
-| V20 | 20 × 10k (spread) | running | | | |
+| V20 | 20 × 10k (spread) | 79.0 | 78.8 | 33.6 | 0.032 |
 | E12 | 4 × 20k (bunched) | 80.2 | 79.8 | 32.2 | 0.032 |
 
 Paired bootstrap vs E3 final (* = 95% CI excludes 0):
@@ -257,7 +258,98 @@ series, the curve is shallow and not monotone. Paired bootstrap vs V2 (2 spread 
 Going from 2 to 12 spread views adds about +1 ordering (borderline) and −0.7° normals; 5 views is slightly worse than 2 on
 normals and AbsRel. With one seed per arm, differences under ~1 point are within run-to-run noise. Most of the benefit of
 more data per object comes from spreading the views; adding views beyond two gives a small further gain. V20 completes the
-curve.
+curve: 20 views end below 12 (held-out ordering 78.8 vs 80.4, normals 35.4° vs E11), so views beyond 12 do not help.
+V20 scored 81.1 on selection at step 10k and 76.7 at step 40k, the same late decline as E3.
+
+## 9. Combined recipes (H series) and seed noise (December 13)
+
+All 50k updates, aggregator + depth head, LR 1e-6, final checkpoint, DifferSketching depth head. "Four augmentations" =
+re-draw, stroke perturbation (p 0.7), camera homography (p 0.7), hatching (p 0.4); the style mix is not used.
+
+| ID | Recipe | Ordering, sel | Ordering, held-out | Normals ° sel / held-out | AbsRel sel / held-out |
+|---|---|---|---|---|---|
+| H1 | E9's three-source mix + four augmentations | 80.7 | **82.4** | 30.4 / 32.1 | 0.032 / 0.035 |
+| H1s2 | H1, second seed (20261208) | 80.0 | 81.4 | 32.5 / 34.1 | 0.033 / 0.038 |
+| H2 | 12 spread views (E11's data) + four augmentations | 80.7 | 81.8 | 32.3 / 33.7 | 0.031 / 0.034 |
+| H3 | three-source mix with the 12-view G-Objaverse set + four augmentations | 80.9 | **82.4** | 30.8 / 31.8 | 0.034 / 0.037 |
+| H5 | G-Objaverse re-rendered with FOV 15–55° (F4's data) + four augmentations | 80.9 | 80.9 | **27.7 / 29.7** | **0.026 / 0.031** |
+
+- **Seed noise: about 1 ordering point and 2° of normals.** H1 and H1s2 differ only in the seed and end 1.0 ordering
+  point, 2.0° and 0.003 AbsRel apart on held-out. H1, H3, E9 (82.0), G6 (82.0) and H2 cannot be ranked on ordering from
+  one seed each. No paired bootstraps have been run for this section.
+- **Adding the 12-view data to the mix (H3 vs H1) shows no gain** beyond that noise.
+- **H5 has the best shape of any 50k run:** held-out normals 2.4° better than the better H1 seed and the lowest final
+  AbsRel, with ordering inside seed noise of the others. Varied FOV and augmentation stack (F4 at 20k: 28.3° / 0.029 sel).
+  Only G-Objaverse has varied-FOV renders so far; ABO is being re-rendered so the three-source mix can use it.
+- Variety, not volume, is what has helped: sources (E3 → E9 +3.3), augmentations (E3 → G6 +3.3), FOV, view spread.
+  More of the same has not: 12 → 20 views (V20), 12-view data added to the mix (H3), and 2× objects (E12) only +1.15.
+
+Running: H6 = H1 + outline gaps and stray strokes (p 0.6); H7 = H1 + darker ink (p 0.7) and construction lines kept in
+only half the re-drawn sketches; D2 = H1 + line-consistency loss (weight 1.3). Baseline for all three: both H1 seeds.
+
+## 10. Train vs test drawings (domain shift, December 13)
+
+Medians over 300 drawings per group at the model's 518 px input; ink = darker than 200/255. DifferSketching is the
+selection split only. Script: scripts/domain_viewer.py (page with tiles and per-group ranges).
+
+| Measure | DS novice | DS professional | OpenSketch | G-Objaverse design sketch | ABO design sketch | CAD2Sketch | Informative Drawings |
+|---|---|---|---|---|---|---|---|
+| Ink grey level (0 = black) | 41 | 41 | 157 | 146 | 147 | 159 | 152 |
+| Ink off the object, % of ink | 5.5 | 2.8 | – | 25.4 | 18.0 | 1.9 | 0.0 |
+| Drawing size, % of image side | 77 | 76 | 76 | 99.8 | 99.8 | 77 | 72 |
+| Field of view, ° | 24.1 | 23.9 | – | 39.6 | 39.6 | 45.0 | 39.6 |
+| True outline with ink within 3 px, % | 87 | 94 | – | 100 | 100 | 97 | 100 |
+| Ink inside the object, % of ink | 49 | 49 | – | 31 | 35 | 59 | 50 |
+| Stroke width, px | 3.7 | 3.8 | 1.5 | 3.0 | 3.0 | 2.4 | 2.2 |
+| Connected ink pieces | 4 | 5 | 23 | 10 | 11 | 37 | 19 |
+
+- **Pen darkness:** DifferSketching's stroke renders are near-black; every training source is light pencil, like OpenSketch.
+- **Construction lines:** the procedural design sketches put 18–25% of their ink off the object, in scaffold and guide
+  lines that reach the image edge. DifferSketching has none; OpenSketch has them. The two test sets pull opposite ways,
+  so training should contain both (H7).
+- **Field of view:** DifferSketching's fitted cameras are at 24°; only the varied-FOV renders (18–51°) cover that.
+- **Outline:** training outlines are complete; novices leave 13% undrawn (H6's outline gaps give 81% covered).
+- This corrects the cue-analysis note at the top: the training drawings are not free of off-object ink. The design
+  sketches have far more of it than human sketches, as construction lines; only Informative Drawings and CAD2Sketch
+  have almost none. H6's stray strokes therefore move off-object ink further from DifferSketching, not closer.
+
+## 11. Does matching lines to the sketch track depth quality? (D1, December 13)
+
+Lines (depth jumps > 3%, creases > 35°) were extracted from each predicted depth map and compared with the sketch's
+ink, label-free, on the 1,030 selection sketches. Script: scripts/analysis/line_consistency.py.
+
+| Depth map | Line/ink overlap F1 (3 px) | Mean line–ink distance, px |
+|---|---|---|
+| Pretrained VGGT | 0.21 | 11.6 |
+| H2 final | 0.43 | 8.3 |
+| Ground truth | 0.75 | 3.1 |
+
+Across models the score moves with depth quality. Across sketches it does not: within H2, Spearman correlations of
+the overlap scores with ordering, AbsRel and normal error are all |rho| ≤ 0.23 with mixed signs, and the sketches where
+H2 gained most overlap over pretrained are not those where its depth improved most (|rho| ≤ 0.32, mostly wrong-signed).
+Gradient calibration agrees: the line-consistency loss's gradient is nearly orthogonal to the depth loss's (cosine 0.04,
+vs 0.37–0.61 for the normal, virtual-normal and ranking losses). Matching lines is necessary but far from sufficient,
+so D2 is expected to help little.
+
+## 12. Diffusion-redrawn sketches: alignment pilot (December 13)
+
+200 G-Objaverse design sketches redrawn by Stable Diffusion 1.5 + ControlNet (20 steps, prompt for a rough beginner
+pencil sketch), conditioned on the source drawing. Scored at 518 px after removing paper tone. Medians.
+Script: scripts/analysis/diffusion_redraw.py.
+
+| Setting | True feature lines with ink within 3 px | Ink within 3 px of the source drawing | Ink off the object |
+|---|---|---|---|
+| Source drawing | 99.5% | 100% | 24.6% |
+| Line-art ControlNet, strength 1.0 | 98.3% | 94.5% | 22.7% |
+| Line-art ControlNet, strength 0.7 | 97.9% | 81.7% | 27.7% |
+| Scribble ControlNet, strength 1.0 | 87.4% | 46.2% | 44.0% |
+| Scribble ControlNet, strength 0.7 | 80.8% | 42.2% | 46.7% |
+
+Alignment and change trade off. Line-art at full strength keeps the lines but changes little beyond paper tone;
+scribble changes the drawing by inventing geometry (more than half its ink is not in the source). Line-art at 0.7 is
+the only usable setting: lines kept, about 18% new ink. The generator reproduces the construction lines it is given,
+and outputs light pencil on grey paper, so it does not address either gap in section 10. Not pursued until H7
+(dark ink, construction-line dropout) is in.
 
 ## 6. Conventional backbones (teammate's branch, for context)
 

@@ -149,3 +149,27 @@ def test_multitask_camera_head_is_trained(dataset, tmp_path, monkeypatch):
     initial = factory('pretrained', 'cpu').state_dict()
     assert not torch.equal(state['model']['camera_head.layer.weight'], initial['camera_head.layer.weight'])
 
+
+
+def test_line_consistency_loss_prefers_lines_on_ink():
+    from sketch_depth.model import line_consistency_loss, soft_lines
+    h = w = 64
+    k = torch.tensor([[60., 0, 32], [0, 60., 32], [0, 0, 1]])[None, None]
+    depth = torch.full((1, 1, h, w), 2.)
+    depth[..., :, 32:] = 3.  # a vertical depth step at x = 32
+    lines = soft_lines(depth[0], k[0])
+    assert lines[0, 10:50, 31].min() > .9 and lines[0, 10:50, 10].max() < .1
+    on, off, none = torch.ones(1, 1, 3, h, w), torch.ones(1, 1, 3, h, w), torch.ones(1, 1, 3, h, w)
+    on[..., :, 31:33] = 0   # ink on the step
+    off[..., :, 8:10] = 0   # ink far from it
+    def loss(images, d, **kw):
+        return line_consistency_loss({'depth': d[..., None]}, {'images': images, 'intrinsics': k}, **kw)
+    assert loss(on, depth) < .2 * loss(off, depth) < loss(none, depth)
+    flat = torch.full((1, 1, h, w), 2.)
+    assert loss(on, flat) < 1e-3                                # no lines, nothing to penalise ...
+    assert loss(on, flat, recall_weight=1.) > .9                # ... unless ink must be explained
+    assert loss(on, depth, recall_weight=1.) < .1
+    assert torch.allclose(loss(off, depth), loss(off, depth * 7), atol=1e-5)  # depth-scale invariant
+    d = depth.clone().requires_grad_(True)
+    loss(off, d).backward()
+    assert d.grad.abs().sum() > 0

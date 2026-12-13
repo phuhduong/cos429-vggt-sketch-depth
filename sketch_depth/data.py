@@ -158,7 +158,8 @@ class SketchDataset(Dataset):
                 # Same drawing pipeline as the frozen cache (512 px, then INTER_AREA to the model size), new seed per epoch.
                 from .design_sketch import design_sketch
                 lo, hi = self.drawing_cache.records[f"{row['object_id']}/{view}"]['bbox']
-                gray = design_sketch(depth, mask, k, c2w, (np.array(lo), np.array(hi)), arng)[..., 0]
+                keep = not aug['construction'] or arng.random() < aug['construction'].get('keep', 1.)
+                gray = design_sketch(depth, mask, k, c2w, (np.array(lo), np.array(hi)), arng, construction=keep)[..., 0]
                 redrawn = np.repeat(cv2.resize(gray, (self.size, self.size), interpolation=cv2.INTER_AREA)[..., None], 3, axis=-1)
             rgb, depth, mask, k = resize_aligned(rgb, depth, mask, k, self.size)
             rgbs.append(rgb)
@@ -181,6 +182,12 @@ class SketchDataset(Dataset):
             if aug and aug['strokes'] and arng.random() < aug['strokes'].get('p', 1.):
                 from .augment import stroke_perturb
                 image = stroke_perturb(image, arng)
+            if aug and aug['ink'] and arng.random() < aug['ink'].get('p', 1.):
+                from .augment import ink_tone
+                image = ink_tone(image, arng)
+            if aug and aug['novice'] and arng.random() < aug['novice'].get('p', 1.):
+                from .augment import novice_marks
+                image = novice_marks(image, mask, arng)
             if aug and aug['homography'] and arng.random() < aug['homography'].get('p', 1.):
                 from .augment import camera_homography
                 hp = {k_: v for k_, v in aug['homography'].items() if k_ != 'p'}

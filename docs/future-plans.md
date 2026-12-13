@@ -12,6 +12,11 @@ Ideas we've discussed but aren't running now, with why each is deferred. Planned
    - Main risk: the model may move, add or drop lines, so a drawing no longer matches its depth labels. It needs an
      alignment check, e.g. edge overlap with the true silhouette and creases, before training.
    - Deferred until the cheaper augmentations (G series) show how much drawing variety matters.
+   - Pilot (December 13, results section 12): line-art ControlNet at strength 0.7 stays aligned and adds ~18% new
+     ink; scribble ControlNet invents geometry. The output is light pencil with the source's construction lines, so
+     it does not close the pen-darkness or construction-line gaps (results section 10). On hold until H7 is in.
+   - Diffusion as a loss (D3: depth-conditioned generator, one-step denoising loss on the input sketch): not
+     started. D1 found line agreement barely tracks depth error per sketch; run only if D2 beats both H1 seeds.
 2. **More objects and more views together.** 20k objects (E12) × 12 views (E11) is ~240k views and ~600k downloaded
    files. G-Objaverse's server throttles large downloads, so do this only if both E11 and E12 help on their own.
    Update (December 12): both did (held-out ordering +1.75 and +1.15 over E3, significant), so this is now justified.

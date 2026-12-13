@@ -20,7 +20,7 @@ import numpy as np
 import torch
 
 from sketch_depth.data import open_dataset
-from sketch_depth.model import (attach_mask_head, depth_normal_loss, geometry_loss, load_model, ranking_loss,
+from sketch_depth.model import (attach_mask_head, depth_normal_loss, geometry_loss, line_consistency_loss, load_model, ranking_loss,
                                 train_forward, upstream, virtual_normal_loss)
 from sketch_depth.train import single_sample
 
@@ -56,6 +56,8 @@ def main():
             terms = {'normal_weight': depth_normal_loss(pred, batch, steps=(1, 2, 4), max_jump=.05),
                      'virtual_normal_weight': virtual_normal_loss(pred, batch),
                      'rank_weight': ranking_loss(pred, batch),
+                     'line_weight': line_consistency_loss(pred, batch),
+                     'line_recall_only': line_consistency_loss(pred, batch, recall_weight=1.) - line_consistency_loss(pred, batch),
                      'camera_weight': compute_camera_loss(pred, batch)['loss_camera'],
                      'point_weight': geometry_loss(pred, batch, 'point')[0]}
         g_main = torch.autograd.grad(main, shared, retain_graph=True, allow_unused=True)

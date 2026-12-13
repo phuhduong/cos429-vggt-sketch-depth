@@ -1,9 +1,12 @@
 #!/bin/bash
 # Fixed-FOV control + FOV-varied (dolly zoom) re-render of one parent dataset, end to end, on the AWS box.
-# Usage: nohup bash scripts/render/run_aws.sh c2s|gobj [JOBS] > runs/render-<pair>.log 2>&1 &
+# Usage: nohup bash scripts/render/run_aws.sh c2s|gobj|abo [JOBS] > runs/render-<pair>.log 2>&1 &
 #   c2s:  CAD2Sketch final meshes (data/external/cad2sketch/raw/<id>/shape_N.obj), parent cad2sketch-v1
 #   gobj: Objaverse .glb of the G-Objaverse 10k objects (downloaded to data/external/objaverse), parent
 #         shape-adaptation-10k-v1
+#   abo:  Amazon Berkeley Objects .glb of the abo-v1 objects (paths in data/external/abo/paths.txt, one
+#         '<dir>/<id>.glb' per line; downloaded from ABO's public bucket to data/external/abo/glb), parent abo-v1.
+#         abo-v1 already excludes DifferSketching's ABO models, and excluded rows are never rendered.
 # Steps (each resumable): mesh list -> JOBS parallel Blender processes (render_views.py writes
 # fixed/ and fov/ per mesh) -> convert both sets -> paired versions (<pair>fix-v1, <pair>fov-v1, same
 # objects) -> design-sketch drawing caches and versions (<pair>fix-v1-design-sketch, ...).
@@ -17,6 +20,7 @@ BLENDER=${BLENDER:-$HOME/tools/blender-4.2.3-linux-x64/blender}
 case $PAIR in
   c2s)  PARENT=data/datasets/cad2sketch-v1 ;;
   gobj) PARENT=data/datasets/shape-adaptation-10k-v1 ;;
+  abo)  PARENT=data/datasets/abo-v1 ;;
   *) echo "unknown pair $PAIR"; exit 2 ;;
 esac
 OUT=$HOME/renders/$PAIR; mkdir -p "$OUT"
@@ -35,6 +39,23 @@ if pair == 'c2s':
             paths.append(str(last_mesh(Path('data/external/cad2sketch/raw') / r['source_id'].split('/', 1)[1]).resolve()))
         except ValueError:
             pass
+elif pair == 'abo':
+    import subprocess
+    where = {Path(l).stem: l.strip() for l in open('data/external/abo/paths.txt') if l.strip()}
+    glb = Path('data/external/abo/glb'); glb.mkdir(parents=True, exist_ok=True)
+    def fetch(r):
+        oid = r['source_id'].split('/', 1)[1]
+        f = glb / f'{oid}.glb'
+        if not f.exists() and oid in where:
+            part = f.with_suffix('.part')
+            ok = subprocess.run(['curl', '-sSfL', '--retry', '3', '-o', str(part),
+                                 'https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/' + where[oid]]).returncode == 0
+            if ok: part.rename(f)
+        if f.exists():
+            return str(f.resolve())
+        print('download failed', r['object_id'], flush=True)
+    with ThreadPoolExecutor(8) as pool:
+        paths = [p for p in pool.map(fetch, rows) if p]
 else:
     from huggingface_hub import hf_hub_download
     mapping = json.load(open('data/catalog/mapping.json'))

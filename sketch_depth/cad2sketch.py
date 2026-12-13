@@ -141,7 +141,7 @@ class Cad2SketchDataset(Dataset):
 
     # Augmentations that apply to CAD2Sketch's own drawings. redraw and style_mix swap in drawings from a
     # design-sketch cache, which CAD2Sketch does not have (it has its own styles), so they are left off here.
-    AUGMENTS = ('strokes', 'hatching', 'homography')
+    AUGMENTS = ('strokes', 'hatching', 'homography', 'ink', 'novice')
 
     def __init__(self, root, version, split, size=518, views=1, training=False, verify=True, augment=None):
         # Always serves one view; callers that need multi-view batches check single_view_only.
@@ -182,6 +182,12 @@ class Cad2SketchDataset(Dataset):
             drawing = hatching(drawing, depth, mask, K, rng)
         if aug['strokes'] and rng.random() < aug['strokes'].get('p', 1.):
             drawing = stroke_perturb(drawing, rng)
+        if aug['ink'] and rng.random() < aug['ink'].get('p', 1.):
+            from .augment import ink_tone
+            drawing = ink_tone(drawing, rng)
+        if aug['novice'] and rng.random() < aug['novice'].get('p', 1.):
+            from .augment import novice_marks
+            drawing = novice_marks(drawing, mask, rng)
         if aug['homography'] and rng.random() < aug['homography'].get('p', 1.):
             hp = {k: v for k, v in aug['homography'].items() if k != 'p'}
             drawing, depth2, mask2, K2, c2w = camera_homography(drawing, depth, mask, K, np.eye(4), rng, **hp)

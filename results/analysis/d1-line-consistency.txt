@@ -1,0 +1,56 @@
+
+== pretrained: 1020 sketches
+  pred          precision 0.146  recall 0.461  f1 0.213  chamfer 11.607
+  pred_hull     precision 0.604  recall 0.460  f1 0.474  chamfer 6.195
+  pred_in_mask  precision 0.859  recall 0.409  f1 0.494  chamfer 5.640
+  truth         precision 0.815  recall 0.716  f1 0.753  chamfer 3.122
+  Spearman of line score (pred) with true depth metrics, across sketches:
+    precision ordering -0.11  AbsRel +0.31  normals +0.41
+    recall    ordering -0.14  AbsRel +0.35  normals +0.43
+    f1        ordering -0.12  AbsRel +0.32  normals +0.42
+    chamfer   ordering +0.12  AbsRel -0.33  normals -0.41
+  Spearman of line score (pred_hull) with true depth metrics, across sketches:
+    precision ordering -0.10  AbsRel +0.20  normals +0.20
+    recall    ordering -0.14  AbsRel +0.35  normals +0.43
+    f1        ordering -0.13  AbsRel +0.34  normals +0.40
+    chamfer   ordering +0.16  AbsRel -0.32  normals -0.40
+  Spearman of line score (pred_in_mask) with true depth metrics, across sketches:
+    precision ordering +0.06  AbsRel -0.11  normals -0.24
+    recall    ordering -0.14  AbsRel +0.36  normals +0.44
+    f1        ordering -0.12  AbsRel +0.35  normals +0.39
+    chamfer   ordering +0.14  AbsRel -0.33  normals -0.41
+
+== H2: 1020 sketches
+  pred          precision 0.362  recall 0.577  f1 0.434  chamfer 8.328
+  pred_hull     precision 0.744  recall 0.577  f1 0.629  chamfer 4.677
+  pred_in_mask  precision 0.944  recall 0.508  f1 0.647  chamfer 4.173
+  truth         precision 0.815  recall 0.716  f1 0.753  chamfer 3.122
+  Spearman of line score (pred) with true depth metrics, across sketches:
+    precision ordering +0.15  AbsRel -0.00  normals -0.19
+    recall    ordering -0.23  AbsRel +0.00  normals -0.08
+    f1        ordering -0.03  AbsRel +0.02  normals -0.16
+    chamfer   ordering +0.15  AbsRel -0.04  normals +0.10
+  Spearman of line score (pred_hull) with true depth metrics, across sketches:
+    precision ordering +0.22  AbsRel +0.06  normals -0.11
+    recall    ordering -0.23  AbsRel +0.00  normals -0.08
+    f1        ordering -0.12  AbsRel +0.01  normals -0.14
+    chamfer   ordering +0.16  AbsRel -0.07  normals +0.05
+  Spearman of line score (pred_in_mask) with true depth metrics, across sketches:
+    precision ordering +0.16  AbsRel -0.12  normals -0.33
+    recall    ordering -0.21  AbsRel +0.04  normals -0.07
+    f1        ordering -0.18  AbsRel +0.01  normals -0.12
+    chamfer   ordering +0.19  AbsRel -0.02  normals +0.09
+
+== pretrained minus H2, same 1020 sketches: does a gain in line score go with a gain in depth?
+    pred         dprecision mean -0.216 | dordering rho -0.11  dAbsRel rho +0.10  dnormals rho +0.22
+    pred         drecall    mean -0.116 | dordering rho -0.07  dAbsRel rho +0.05  dnormals rho +0.29
+    pred         df1        mean -0.221 | dordering rho -0.10  dAbsRel rho +0.06  dnormals rho +0.24
+    pred         dchamfer   mean +3.278 | dordering rho +0.09  dAbsRel rho -0.09  dnormals rho -0.32
+    pred_hull    dprecision mean -0.140 | dordering rho -0.14  dAbsRel rho +0.04  dnormals rho +0.08
+    pred_hull    drecall    mean -0.117 | dordering rho -0.07  dAbsRel rho +0.05  dnormals rho +0.29
+    pred_hull    df1        mean -0.156 | dordering rho -0.08  dAbsRel rho +0.05  dnormals rho +0.25
+    pred_hull    dchamfer   mean +1.518 | dordering rho +0.09  dAbsRel rho -0.04  dnormals rho -0.26
+    pred_in_mask dprecision mean -0.086 | dordering rho +0.01  dAbsRel rho -0.02  dnormals rho -0.18
+    pred_in_mask drecall    mean -0.098 | dordering rho -0.09  dAbsRel rho +0.07  dnormals rho +0.30
+    pred_in_mask df1        mean -0.153 | dordering rho -0.09  dAbsRel rho +0.06  dnormals rho +0.27
+    pred_in_mask dchamfer   mean +1.467 | dordering rho +0.10  dAbsRel rho -0.05  dnormals rho -0.27

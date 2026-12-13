@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "name": "shape-adaptation-10k-v2-5view",
+  "parent": "shape-adaptation-10k-v1",
+  "seed": 20261207,
+  "purpose": "pilot",
+  "created_at": "20261212T045652405900Z",
+  "csv_sha256": "037bc93693e64e5aaf41c043eabaeb8c2969c5b7b794918746b8e0ddeacf01cd",
+  "metadata": {
+    "training_objects": 10000,
+    "validation_objects": 20,
+    "evaluation_objects": 210,
+    "nested_previous_training": 1000,
+    "selection": "All 1000 shape-adaptation-1000-v1 training objects plus the first 9000 passing reference-only QC from the same seed-20261207 Daily-Used shuffle (candidates from index 1024); validation/test unchanged.",
+    "sketch_recipe": "rgb-canny-white-v1",
+    "views": [
+      0,
+      3,
+      1,
+      2
+    ],
+    "purpose_note": "Exploratory data-scaling experiment, not a new blind final test.",
+    "views_note": "train rows: G-Objaverse views 0,4,10,14,20 (5 views; 9998 objects complete); validation/test rows unchanged from the parent (4 views)"
+  },
+  "version_hash": "b00f6cfa5755142f67178ef517f11275ff1207e58f3fda4cc78f1b4f63779657"
+}

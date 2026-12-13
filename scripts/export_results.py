@@ -25,7 +25,7 @@ HEAD = ['DS depth sel order', 'DS depth hel order', 'DS depth sel absrel', 'DS d
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default='results')
-    ap.add_argument('--hosts', nargs='+', default=['adroit', 'aws', 'aws2', 'ionic', 'mac'])
+    ap.add_argument('--hosts', nargs='+', default=['adroit', 'aws', 'aws2', 'aws3', 'ionic', 'mac'])
     args = ap.parse_args()
     out = Path(args.out); out.mkdir(exist_ok=True)
     everything = {'exported': time.strftime('%Y-%m-%dT%H:%M:%S%z'), 'hosts': {}}

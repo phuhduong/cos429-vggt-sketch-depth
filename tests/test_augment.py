@@ -1,3 +1,4 @@
+import cv2
 import numpy as np
 
 from sketch_depth.augment import camera_homography, stroke_perturb
@@ -47,3 +48,45 @@ def test_stroke_perturb_changes_only_ink():
     out = stroke_perturb(image, np.random.default_rng(3), p_thick=1, p_drop=1, p_blur=0)
     assert out.shape == image.shape and out.dtype == np.uint8
     assert (out[image[..., 0] == 255][:, 0] >= 200).mean() > .9  # paper stays (nearly) white
+
+
+def test_novice_marks_break_the_outline_and_add_ink_off_the_object():
+    from sketch_depth.augment import novice_marks
+    size = 256
+    mask = np.zeros((size, size), bool)
+    cv2.circle(mask.view(np.uint8), (128, 128), 70, 1, -1)
+    image = np.full((size, size, 3), 255, np.uint8)
+    cv2.circle(image, (128, 128), 70, (0, 0, 0), 2)
+    rim = cv2.morphologyEx(mask.astype(np.uint8), cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)).astype(bool)
+    outside = ~cv2.dilate(mask.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
+    covered, off = [], []
+    for seed in range(20):
+        out = novice_marks(image, mask, np.random.default_rng(seed))
+        assert out.shape == image.shape and out.dtype == np.uint8
+        ink = out[..., 0] < 128
+        covered.append(cv2.dilate(ink.astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool)[rim].mean())
+        off.append(ink[outside].sum() / max(ink.sum(), 1))
+    assert .65 < np.mean(covered) < .95   # DifferSketching novices: 0.85
+    assert .01 < np.mean(off) < .15       # DifferSketching novices: 0.057
+    assert (novice_marks(image, mask, np.random.default_rng(3)) == novice_marks(image, mask, np.random.default_rng(3))).all()
+
+
+def test_ink_tone_darkens_ink_and_keeps_paper_white():
+    from sketch_depth.augment import ink_tone
+    image = np.full((64, 64, 3), 255, np.uint8)
+    image[30:33, 5:60] = 150
+    for seed in range(10):
+        out = ink_tone(image, np.random.default_rng(seed))
+        assert out[30:33, 10:55].mean() <= 150 and out[:20].min() == 255 and out.shape == image.shape
+
+
+def test_design_sketch_without_construction_lines_stays_on_the_object():
+    from sketch_depth.design_sketch import design_sketch
+    size = 128
+    mask = np.zeros((size, size), bool); mask[40:90, 40:90] = True
+    depth = np.where(mask, 2., 0.).astype(np.float32)
+    k = np.array([[150., 0, 64], [0, 150., 64], [0, 0, 1]]); c2w = np.eye(4)
+    bbox = (np.array([-.3, -.3, 1.8]), np.array([.3, .3, 2.2]))
+    far = ~cv2.dilate(mask.astype(np.uint8), np.ones((15, 15), np.uint8)).astype(bool)
+    off = [(design_sketch(depth, mask, k, c2w, bbox, np.random.default_rng(s), construction=False)[..., 0][far] < 200).sum() for s in range(8)]
+    assert sum(off) == 0

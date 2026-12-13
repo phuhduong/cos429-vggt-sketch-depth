@@ -1,0 +1,485 @@
+{
+ "complete": true,
+ "groups": {
+  "depth": {
+   "all": {
+    "ordering_accuracy": {
+     "value": 0.8125991137568135,
+     "models": 122,
+     "sketches": 3010
+    },
+    "absrel": {
+     "value": 0.03364346516631355,
+     "models": 125,
+     "sketches": 3010
+    },
+    "normal_mean_deg": {
+     "value": 31.72873197499811,
+     "models": 125,
+     "sketches": 3010
+    }
+   },
+   "split=heldout": {
+    "ordering_accuracy": {
+     "value": 0.8118943566846856,
+     "models": 81,
+     "sketches": 1980
+    },
+    "absrel": {
+     "value": 0.035078941348127904,
+     "models": 83,
+     "sketches": 1980
+    },
+    "normal_mean_deg": {
+     "value": 32.39963285374488,
+     "models": 83,
+     "sketches": 1980
+    }
+   },
+   "split=selection": {
+    "ordering_accuracy": {
+     "value": 0.8139914387041878,
+     "models": 41,
+     "sketches": 1030
+    },
+    "absrel": {
+     "value": 0.030806690807013776,
+     "models": 42,
+     "sketches": 1030
+    },
+    "normal_mean_deg": {
+     "value": 30.402904047950923,
+     "models": 42,
+     "sketches": 1030
+    }
+   },
+   "category=Animal": {
+    "ordering_accuracy": {
+     "value": 0.8600002388390255,
+     "models": 10,
+     "sketches": 230
+    },
+    "absrel": {
+     "value": 0.024455678352959233,
+     "models": 10,
+     "sketches": 230
+    },
+    "normal_mean_deg": {
+     "value": 26.322807172250755,
+     "models": 10,
+     "sketches": 230
+    }
+   },
+   "category=Animal_Head": {
+    "ordering_accuracy": {
+     "value": 0.819456266451809,
+     "models": 20,
+     "sketches": 560
+    },
+    "absrel": {
+     "value": 0.030315973158436878,
+     "models": 20,
+     "sketches": 560
+    },
+    "normal_mean_deg": {
+     "value": 31.968267247201048,
+     "models": 20,
+     "sketches": 560
+    }
+   },
+   "category=Chair": {
+    "ordering_accuracy": {
+     "value": 0.7691290302358107,
+     "models": 19,
+     "sketches": 470
+    },
+    "absrel": {
+     "value": 0.040342128595940704,
+     "models": 19,
+     "sketches": 470
+    },
+    "normal_mean_deg": {
+     "value": 33.56754252579339,
+     "models": 19,
+     "sketches": 470
+    }
+   },
+   "category=Human_Face": {
+    "ordering_accuracy": {
+     "value": 0.8693810567391528,
+     "models": 6,
+     "sketches": 140
+    },
+    "absrel": {
+     "value": 0.024686137743262865,
+     "models": 6,
+     "sketches": 140
+    },
+    "normal_mean_deg": {
+     "value": 29.721705079081044,
+     "models": 6,
+     "sketches": 140
+    }
+   },
+   "category=Industrial_Component": {
+    "ordering_accuracy": {
+     "value": 0.7943949589349788,
+     "models": 13,
+     "sketches": 320
+    },
+    "absrel": {
+     "value": 0.04237617962265623,
+     "models": 14,
+     "sketches": 320
+    },
+    "normal_mean_deg": {
+     "value": 37.98238994956375,
+     "models": 14,
+     "sketches": 320
+    }
+   },
+   "category=Lamp": {
+    "ordering_accuracy": {
+     "value": 0.8630169447528013,
+     "models": 12,
+     "sketches": 190
+    },
+    "absrel": {
+     "value": 0.034866871369597,
+     "models": 12,
+     "sketches": 190
+    },
+    "normal_mean_deg": {
+     "value": 25.36136324825827,
+     "models": 12,
+     "sketches": 190
+    }
+   },
+   "category=Primitive": {
+    "ordering_accuracy": {
+     "value": 0.8648002070481845,
+     "models": 9,
+     "sketches": 170
+    },
+    "absrel": {
+     "value": 0.03435314134991334,
+     "models": 9,
+     "sketches": 170
+    },
+    "normal_mean_deg": {
+     "value": 23.913725555290334,
+     "models": 9,
+     "sketches": 170
+    }
+   },
+   "category=Shoe": {
+    "ordering_accuracy": {
+     "value": 0.7365768700479645,
+     "models": 20,
+     "sketches": 540
+    },
+    "absrel": {
+     "value": 0.03482210814015506,
+     "models": 20,
+     "sketches": 540
+    },
+    "normal_mean_deg": {
+     "value": 35.932132959060375,
+     "models": 20,
+     "sketches": 540
+    }
+   },
+   "category=Vehicle": {
+    "ordering_accuracy": {
+     "value": 0.855396090646784,
+     "models": 13,
+     "sketches": 390
+    },
+    "absrel": {
+     "value": 0.02817668154691612,
+     "models": 15,
+     "sketches": 390
+    },
+    "normal_mean_deg": {
+     "value": 31.828568952790793,
+     "models": 15,
+     "sketches": 390
+    }
+   },
+   "expertise=novice": {
+    "ordering_accuracy": {
+     "value": 0.7979909076879168,
+     "models": 122,
+     "sketches": 1505
+    },
+    "absrel": {
+     "value": 0.03459449875755138,
+     "models": 125,
+     "sketches": 1505
+    },
+    "normal_mean_deg": {
+     "value": 33.243261572034335,
+     "models": 125,
+     "sketches": 1505
+    }
+   },
+   "expertise=professional": {
+    "ordering_accuracy": {
+     "value": 0.8272073198257102,
+     "models": 122,
+     "sketches": 1505
+    },
+    "absrel": {
+     "value": 0.032692431575075745,
+     "models": 125,
+     "sketches": 1505
+    },
+    "normal_mean_deg": {
+     "value": 30.214202377961875,
+     "models": 125,
+     "sketches": 1505
+    }
+   }
+  },
+  "point": {
+   "all": {
+    "ordering_accuracy": {
+     "value": 0.8091433567468246,
+     "models": 122,
+     "sketches": 3010
+    },
+    "absrel": {
+     "value": 0.033935403412927265,
+     "models": 125,
+     "sketches": 3010
+    },
+    "normal_mean_deg": {
+     "value": 30.185148680523945,
+     "models": 125,
+     "sketches": 3010
+    }
+   },
+   "split=heldout": {
+    "ordering_accuracy": {
+     "value": 0.8088574115838583,
+     "models": 81,
+     "sketches": 1980
+    },
+    "absrel": {
+     "value": 0.035362513031166734,
+     "models": 83,
+     "sketches": 1980
+    },
+    "normal_mean_deg": {
+     "value": 30.71323839790667,
+     "models": 83,
+     "sketches": 1980
+    }
+   },
+   "split=selection": {
+    "ordering_accuracy": {
+     "value": 0.80970827280049,
+     "models": 41,
+     "sketches": 1030
+    },
+    "absrel": {
+     "value": 0.03111516297688256,
+     "models": 42,
+     "sketches": 1030
+    },
+    "normal_mean_deg": {
+     "value": 29.141542810458095,
+     "models": 42,
+     "sketches": 1030
+    }
+   },
+   "category=Animal": {
+    "ordering_accuracy": {
+     "value": 0.8586068137860025,
+     "models": 10,
+     "sketches": 230
+    },
+    "absrel": {
+     "value": 0.024580965793383147,
+     "models": 10,
+     "sketches": 230
+    },
+    "normal_mean_deg": {
+     "value": 25.273935168646368,
+     "models": 10,
+     "sketches": 230
+    }
+   },
+   "category=Animal_Head": {
+    "ordering_accuracy": {
+     "value": 0.8161000964782685,
+     "models": 20,
+     "sketches": 560
+    },
+    "absrel": {
+     "value": 0.02962489895402558,
+     "models": 20,
+     "sketches": 560
+    },
+    "normal_mean_deg": {
+     "value": 30.515548655962426,
+     "models": 20,
+     "sketches": 560
+    }
+   },
+   "category=Chair": {
+    "ordering_accuracy": {
+     "value": 0.7623692145197254,
+     "models": 19,
+     "sketches": 470
+    },
+    "absrel": {
+     "value": 0.041219391317763546,
+     "models": 19,
+     "sketches": 470
+    },
+    "normal_mean_deg": {
+     "value": 31.72051798744868,
+     "models": 19,
+     "sketches": 470
+    }
+   },
+   "category=Human_Face": {
+    "ordering_accuracy": {
+     "value": 0.8672800929526101,
+     "models": 6,
+     "sketches": 140
+    },
+    "absrel": {
+     "value": 0.02452129024236942,
+     "models": 6,
+     "sketches": 140
+    },
+    "normal_mean_deg": {
+     "value": 28.796469490012726,
+     "models": 6,
+     "sketches": 140
+    }
+   },
+   "category=Industrial_Component": {
+    "ordering_accuracy": {
+     "value": 0.7882007137827316,
+     "models": 13,
+     "sketches": 320
+    },
+    "absrel": {
+     "value": 0.043333382689772236,
+     "models": 14,
+     "sketches": 320
+    },
+    "normal_mean_deg": {
+     "value": 36.18562811559146,
+     "models": 14,
+     "sketches": 320
+    }
+   },
+   "category=Lamp": {
+    "ordering_accuracy": {
+     "value": 0.8626068902341028,
+     "models": 12,
+     "sketches": 190
+    },
+    "absrel": {
+     "value": 0.03556237839648932,
+     "models": 12,
+     "sketches": 190
+    },
+    "normal_mean_deg": {
+     "value": 24.43925863275166,
+     "models": 12,
+     "sketches": 190
+    }
+   },
+   "category=Primitive": {
+    "ordering_accuracy": {
+     "value": 0.8624983228145464,
+     "models": 9,
+     "sketches": 170
+    },
+    "absrel": {
+     "value": 0.035483890667927696,
+     "models": 9,
+     "sketches": 170
+    },
+    "normal_mean_deg": {
+     "value": 23.608899421349165,
+     "models": 9,
+     "sketches": 170
+    }
+   },
+   "category=Shoe": {
+    "ordering_accuracy": {
+     "value": 0.7330229872468832,
+     "models": 20,
+     "sketches": 540
+    },
+    "absrel": {
+     "value": 0.03463765549704394,
+     "models": 20,
+     "sketches": 540
+    },
+    "normal_mean_deg": {
+     "value": 33.94857473084178,
+     "models": 20,
+     "sketches": 540
+    }
+   },
+   "category=Vehicle": {
+    "ordering_accuracy": {
+     "value": 0.8536836315264187,
+     "models": 13,
+     "sketches": 390
+    },
+    "absrel": {
+     "value": 0.028519839249528563,
+     "models": 15,
+     "sketches": 390
+    },
+    "normal_mean_deg": {
+     "value": 29.553540995860143,
+     "models": 15,
+     "sketches": 390
+    }
+   },
+   "expertise=novice": {
+    "ordering_accuracy": {
+     "value": 0.7947363396165598,
+     "models": 122,
+     "sketches": 1505
+    },
+    "absrel": {
+     "value": 0.03485915261849876,
+     "models": 125,
+     "sketches": 1505
+    },
+    "normal_mean_deg": {
+     "value": 31.510633152688943,
+     "models": 125,
+     "sketches": 1505
+    }
+   },
+   "expertise=professional": {
+    "ordering_accuracy": {
+     "value": 0.8235503738770893,
+     "models": 122,
+     "sketches": 1505
+    },
+    "absrel": {
+     "value": 0.033011654207355745,
+     "models": 125,
+     "sketches": 1505
+    },
+    "normal_mean_deg": {
+     "value": 28.859664208358954,
+     "models": 125,
+     "sketches": 1505
+    }
+   }
+  }
+ }
+}

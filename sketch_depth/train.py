@@ -96,7 +96,7 @@ def train(config):
            "source_weighting": "objects", "validation_dataset": None,
            # Shape/ordering losses and multi-task camera supervision (all off by default).
            "normal_steps": [1], "normal_max_jump": None, "virtual_normal_weight": 0., "rank_weight": 0.,
-           "camera_weight": 0.,
+           "camera_weight": 0., "line_weight": 0., "line_recall_weight": 0.,
            # Weights-only snapshots every N updates (run/snapshots/stepNNNNNN.pt), for off-site copies;
            # snapshot_keep caps how many stay on the training disk (oldest removed). Not part of the signature.
            "snapshot_every": 0, "snapshot_keep": None,
@@ -158,7 +158,7 @@ def train(config):
     for key, default in (('grad_weight', 1.), ('normal_weight', 0.), ('canny_fraction', 0.), ('max_updates', None),
                          ('background_weight', 0.), ('mask_weight', 0.), ('label_normal_weight', 1.), ('sources', None),
                          ('source_weighting', 'objects'), ('normal_steps', [1]), ('normal_max_jump', None),
-                         ('virtual_normal_weight', 0.), ('rank_weight', 0.), ('camera_weight', 0.), ('augment', None),
+                         ('virtual_normal_weight', 0.), ('rank_weight', 0.), ('camera_weight', 0.), ('line_weight', 0.), ('line_recall_weight', 0.), ('augment', None),
                          ('augment_sources', None)):
         if cfg[key] != default: signature[key] = cfg[key]
     updates_per_epoch = math.ceil(len(ds)/cfg['grad_accum'])
@@ -249,7 +249,8 @@ def train(config):
                                                 background_weight=cfg['background_weight'], mask_weight=cfg['mask_weight'],
                                                 label_normal_weight=cfg['label_normal_weight'], normal_steps=cfg['normal_steps'],
                                                 normal_max_jump=cfg['normal_max_jump'], virtual_normal_weight=cfg['virtual_normal_weight'],
-                                                rank_weight=cfg['rank_weight'], camera_weight=cfg['camera_weight'])
+                                                rank_weight=cfg['rank_weight'], camera_weight=cfg['camera_weight'],
+                                                line_weight=cfg['line_weight'], line_recall_weight=cfg['line_recall_weight'])
                 if not torch.isfinite(loss):
                     raise ValueError("Non-finite training loss")
                 # Correct normalization for the final, possibly shorter accumulation group.
