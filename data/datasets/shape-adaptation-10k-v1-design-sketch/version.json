@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "name": "shape-adaptation-10k-v1-design-sketch",
+  "parent": "27041e88a66748538cddec5dc2b34b31191443721ba522e9f010cf9bd711c9c8",
+  "seed": 20261207,
+  "purpose": "pilot",
+  "created_at": "20261210T184611930975Z",
+  "csv_sha256": "6a19739402752aa3894a45c97cd625a7965641bebb0475fa0f64465f5dcdd428",
+  "metadata": {
+    "training_objects": 10000,
+    "validation_objects": 20,
+    "evaluation_objects": 210,
+    "nested_previous_training": 1000,
+    "selection": "All 1000 shape-adaptation-1000-v1 training objects plus the first 9000 passing reference-only QC from the same seed-20261207 Daily-Used shuffle (candidates from index 1024); validation/test unchanged.",
+    "sketch_recipe": {
+      "name": "design-sketch-v1",
+      "source_code_sha256": {
+        "sketch_depth/design_sketch.py": "e50db465c69c0441c95294c297f6d31bab3827fa0ec571ea51818b94861d3f57"
+      },
+      "input": "True depth, object mask, camera, and the object bbox from all indexed views (0.5-99.5 pct of points)",
+      "output": "Grayscale ink on white, rendered at 512 px, INTER_AREA resize to 518, RGB replicated",
+      "seed": "numpy default_rng(sha256(object_id/view)[:16])",
+      "geometry_inputs": true,
+      "note": "Only the input image is synthetic; line opacity is random and depth-independent."
+    },
+    "views": [
+      0,
+      3,
+      1,
+      2
+    ],
+    "purpose_note": "Exploratory data-scaling experiment, not a new blind final test.",
+    "drawing_cache": {
+      "manifest": "generated/design-sketch-v1/manifest.json",
+      "sha256": "216addd21c5c26695de22dc2a8dd0ee11f81d622e00d69e1637a5a017b9e3b26"
+    }
+  },
+  "version_hash": "90cd0741405ee80c460170d9e037d70050a4bb9b80fb88b38edacbb332fec4d5"
+}
