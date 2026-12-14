@@ -1,0 +1,81 @@
+# Estimating Depth from Hand-Drawn Sketches
+
+[Download all seven figures as a PDF](figures/figures.pdf) or select an image below for its full-size PNG. Page numbers in this PDF match the figure numbers on the COS 429 poster. The [experiment summary][experiments] describes the runs at the revision used for the poster.
+
+## 1. Predicted depth on two drawings of a vacuum cleaner
+
+![Two freehand drawings with near landmarks in yellow and far landmarks in purple](figures/fig-1.png)
+
+One artist drew both views. VGGT run F3 saw each sketch separately. Each view has its own color scale. The dots show predicted depths at 15 and 19 annotated points.
+
+The [original drawings](data/) come from [OpenSketch](https://repo-sam.inria.fr/d3/OpenSketch/) (Gryaditskaya et al., 2019), Professional1, vacuum cleaner. [Landmark records](data/landmarks.json) pair image coordinates with the saved predictions for [view 1][os1] and [view 2][os2].
+
+## 2. Synthetic sketches and drawing variations
+
+![G-Objaverse drawing, redraw, hatching, an ABO chair and a CAD2Sketch example](figures/fig-2.png)
+
+The first three panels show the same [G-Objaverse](https://aigc3d.github.io/gobjaverse/) training object (`00116695e48c49de967cccd4b9b7455a`, view 00000). We regenerated the sketches from its geometry. The [Amazon Berkeley Objects](https://amazon-berkeley-objects.s3.amazonaws.com/index.html) chair illustrates the same procedure on a test object. The last example comes from [Hähnlein et al., CAD2Sketch, Fig. 20](https://repo-sam.inria.fr/d3/cad2sketch/cad2sketch_paper.pdf). The [unlabeled strip](assets/training-examples.png) contains the pixels embedded in the poster.
+
+## 3. Registration and reference depth
+
+![The render, original sketch, aligned sketch and fitted reference depth for Bumps](figures/fig-3.png)
+
+Registration widens the base in this [DifferSketching](https://chufengxiao.github.io/DifferSketching/) example (Xiao et al., 2022, Bumps, novice 25). The model saw the registered drawing. We rendered reference depth from the fitted camera.
+
+[Render](assets/bumps-render.png) · [Original drawing](assets/bumps-original.png) · [Registered drawing](assets/bumps-registered.png) · [Reference depth](assets/b-depth.png)
+
+## 4. Depth ordering and surface normals
+
+![Ordering accuracy versus normal error for 39 models and five paired comparisons against the baseline](figures/fig-4.png)
+
+The left panel shows pretrained VGGT and 38 final checkpoints. Ordering uses 81 held-out objects and normal error uses 83. The right panel compares each change with the G-Objaverse baseline (E3). The 95% intervals use 20,000 paired resamples of objects. They do not measure variation across training seeds.
+
+[Model scores](data/final_scores.csv) · [Paired comparisons in percentage points](data/ablation.csv)
+
+## 5. Losses over 50,000 training steps
+
+![Depth regression, gradient and line losses for seven training runs](figures/fig-5.png)
+
+Each point averages ten consecutive 100-step windows from the [training logs][logs]. Only D2 and H8 used line loss. The training sets differ, so the lowest training loss need not correspond to the best held-out score.
+
+## 6. How a second input changes ordering accuracy
+
+![Changes for each model and target drawing, separately for the depth and point heads](figures/fig-6.png)
+
+Each dot reports the change on the same target drawing after adding a second view. The counts include pretrained VGGT and 18 fine-tuned models with matched evaluations. D2 and H8 had no OpenSketch scores in this snapshot.
+
+In [the score table](data/final_scores.csv), `held_depth`, `hel_norm_depth` and `hel_abs_depth` give registered ordering (%), normal error (degrees) and AbsRel (%). The remaining columns give ordering accuracy (%) on synthetic objects (`syn`) and OpenSketch views 1 and 2 (`osA`, `osB`). The suffix counts input views. A blank means the model falls outside the matched comparison.
+
+## 7. Depth predictions from smaller models
+
+![Cylinder drawing, reference depth and predictions from two VGG-16 models, ResNet-50 and DINOv2](figures/fig-7.png)
+
+All four predictions miss the far rim of the cylinder. The maps share a mask and a depth scale. The [original grid](assets/depth-grid.png) matches the [backbone experiment output][grid]. The poster changes the order of the two VGG columns to match its table.
+
+## Rebuild the figures
+
+The [four-page plot file](assets/sketch-results.pdf) is the exact Matplotlib PDF used in Overleaf. Its pages supply figures 1, 4, 5 and 6. [figures.tex](figures.tex) assembles those pages and the three image rows into the seven-page PDF. The [Princeton logo](assets/princeton-logo.png) belongs to the poster header and comes from the Princeton poster template.
+
+To rebuild the seven pages and PNGs from the saved assets, run these commands from the repository root with XeLaTeX, the standalone class, Lato and Poppler installed.
+
+```sh
+cd docs/poster
+mkdir -p ../../build/poster
+xelatex -no-shell-escape -halt-on-error -output-directory=../../build/poster figures.tex
+cp ../../build/poster/figures.pdf figures/figures.pdf
+pdftoppm -r 180 -png figures/figures.pdf figures/fig
+```
+
+To redraw the plots after changing the data, run [plots.py](plots.py) before the commands above. The following commands use an isolated environment from the repository root. The poster used Python 3.14, NumPy 2.5.4 and Matplotlib 3.11.2. No checkpoints or training hardware are required.
+
+```sh
+python3.14 -m venv build/poster-env
+build/poster-env/bin/python -m pip install numpy==2.5.4 matplotlib==3.11.2
+build/poster-env/bin/python docs/poster/plots.py
+```
+
+[experiments]: https://github.com/phuhduong/cos429-vggt-sketch-depth/blob/970214e93920cc9e84ffc9ef597a76e4f2f46950/EXPERIMENTS.md
+[os1]: https://github.com/phuhduong/cos429-vggt-sketch-depth/blob/970214e93920cc9e84ffc9ef597a76e4f2f46950/results/modal/F3-opensketch-v1.json
+[os2]: https://github.com/phuhduong/cos429-vggt-sketch-depth/blob/970214e93920cc9e84ffc9ef597a76e4f2f46950/results/modal/F3-opensketch-v2.json
+[logs]: https://github.com/phuhduong/cos429-vggt-sketch-depth/tree/970214e93920cc9e84ffc9ef597a76e4f2f46950/results/training-curves
+[grid]: https://github.com/phuhduong/cos429-vggt-sketch-depth/blob/970214e93920cc9e84ffc9ef597a76e4f2f46950/output/backbones/qualitative-grid.png
