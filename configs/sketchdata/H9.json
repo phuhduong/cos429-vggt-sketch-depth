@@ -1,0 +1,53 @@
+{
+  "root": "data",
+  "mode": "depth",
+  "trainable": [
+    "depth_head.*",
+    "aggregator.*"
+  ],
+  "init": "pretrained",
+  "size": 518,
+  "views": 1,
+  "lr": 1e-06,
+  "grad_accum": 1,
+  "workers": 3,
+  "device": "cuda",
+  "seed": 20261207,
+  "wandb_mode": "disabled",
+  "progress_every": 500,
+  "checkpoint_every": 0,
+  "cpu_threads": 1,
+  "consistency_weight": 0,
+  "save_best": false,
+  "max_updates": 50000,
+  "runs": "runs/sketchdata/H9",
+  "epochs": 4,
+  "sources": [
+    "data/datasets/gobjfov-v1-design-sketch",
+    "data/datasets/c2sfov-v1-design-sketch",
+    "data/datasets/abofov-v1-design-sketch"
+  ],
+  "validation_dataset": "data/datasets/gobjfov-v1-design-sketch",
+  "source_weighting": "equal",
+  "snapshot_every": 10000,
+  "snapshot_keep": 2,
+  "augment": {
+    "redraw": true,
+    "strokes": {
+      "p": 0.7
+    },
+    "homography": {
+      "p": 0.7,
+      "max_deg": 10,
+      "roll_deg": 10,
+      "zoom": [
+        0.85,
+        1.15
+      ],
+      "shift": 0.05
+    },
+    "hatching": {
+      "p": 0.4
+    }
+  }
+}

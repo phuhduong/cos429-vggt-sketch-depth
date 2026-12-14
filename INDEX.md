@@ -72,6 +72,7 @@ conventional-backbone and multi-view baselines are in `docs/backbone-baselines.m
 | `results/differsketching-samples/<ID>.json.gz` | Per-sketch scores of the final checkpoint (both heads): `sketch_id, head, ordering_accuracy, absrel, normal_mean_deg`. `sketches.json` maps each `sketch_id` to its 3D model, category, expertise and split. Enough to recompute any paired bootstrap without a GPU. |
 | `results/modal/` | F3 and F4 result files (those two ran on Modal and are not in `all-results.json`). |
 | `results/calibration/` | Gradient-balanced loss weights (`scripts/calibrate_loss_weights.py`). |
+| `results/training-curves/` | Loss curves (CSV per run, plus a combined plot) for the poster runs: E3, E9, H1, H1s2, H5, D2, H8. |
 | `results/analysis/` | D1 report, diffusion-redraw pilot scores, train-vs-test drawing statistics. |
 
 Regenerate the generated files with `python -m scripts.export_results` (needs access to the training machines).
