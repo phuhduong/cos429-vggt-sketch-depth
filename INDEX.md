@@ -52,7 +52,7 @@ LR 1e-6, one view per sample, 50,000 updates, final checkpoint reported.
 | H3 | Three-source mix using the 12-view G-Objaverse set + the four augmentations | 9 |
 | H5 | F4's varied-FOV G-Objaverse data + the four augmentations | 9 |
 | H6 | H1 + outline gaps and stray strokes (`novice`) | 9b |
-| H7 | H1 + darker ink (`ink`) and construction-line dropout (`construction`) | running Dec 14, no results yet |
+| H7 | H1 + darker ink (`ink`) and construction-line dropout (`construction`) | 9c |
 | D1 | Diagnostic, no training: do lines implied by predicted depth match the sketch? | 11 |
 | D2 | H1 + label-free line-consistency loss (`line_weight` 1.3) | 9b |
 

@@ -320,8 +320,26 @@ baseline, 95% interval, * = excludes zero:
 - D1 (section 11) predicted little from this loss: line/ink overlap did not track depth error per sketch. D2 improving
   ordering anyway means overlap as a per-sketch diagnostic and overlap as a training signal behave differently.
 
-Still running: H7 = H1 + darker ink (p 0.7) and construction lines kept in only half the re-drawn sketches (step 31k of
-50k at the last check, December 14).
+### 9c. H7: darker ink and fewer construction lines (December 14)
+
+H1 plus darker ink (p 0.7) and construction lines kept in only half the re-drawn sketches; final checkpoint, depth head.
+
+| ID | Ordering, sel | Ordering, held-out | Normals ° sel / held-out | AbsRel sel / held-out |
+|---|---|---|---|---|
+| H7 | 80.0 | 81.9 | 30.8 / 31.6 | 0.032 / 0.035 |
+
+| Arm | Baseline | Split | Ordering Δ | Normals Δ° | AbsRel Δ |
+|---|---|---|---|---|---|
+| H7 | H1 | selection | −0.63 [−1.70, +0.59] | +0.35 [−0.42, +1.36] | +0.0001 [−0.0011, +0.0012] |
+| H7 | H1 | held-out | −0.55 [−1.37, +0.27] | −0.49 [−1.04, +0.05] | −0.0007 [−0.0015, +0.0003] |
+| H7 | H1s2 | selection | +0.14 [−1.36, +1.89] | −1.74 [−2.62, −0.79]* | −0.0014 [−0.0029, +0.0002] |
+| H7 | H1s2 | held-out | +0.47 [−0.45, +1.42] | −2.50 [−2.98, −2.03]* | −0.0032 [−0.0047, −0.0018]* |
+
+- **H7 is indistinguishable from H1** on all three measures and sits between the two H1 seeds on ordering. Matching
+  DifferSketching's pen darkness and thinning the construction lines did not improve transfer.
+- With H6, both appearance fixes suggested by section 10 are now tested and neither helps. The measured gaps in ink
+  darkness, off-object ink and outline coverage are real but do not appear to be what limits accuracy. Field of view
+  (H5) and drawing size are the section 10 gaps not yet tested inside the three-source mix.
 
 ## 10. Train vs test drawings (domain shift, December 13)
 
