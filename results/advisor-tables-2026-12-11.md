@@ -341,6 +341,40 @@ H1 plus darker ink (p 0.7) and construction lines kept in only half the re-drawn
   darkness, off-object ink and outline coverage are real but do not appear to be what limits accuracy. Field of view
   (H5) and drawing size are the section 10 gaps not yet tested inside the three-source mix.
 
+### 9d. H8: combined run (December 14)
+
+Equal mix of three sources, each re-rendered at FOV 15–55° with procedural sketches (G-Objaverse 9,737 training objects,
+ABO 5,883, CAD meshes 1,701), + the four augmentations + D2's line loss (weight 1.3). 50k updates, final checkpoint,
+depth head. Differs from H1 in three ways at once: FOV on every source, procedural CAD drawings instead of the
+CAD2Sketch release, and the line loss.
+
+| ID | Ordering, sel | Ordering, held-out | Normals ° sel / held-out | AbsRel sel / held-out |
+|---|---|---|---|---|
+| H8 | 80.6 | 81.8 | 28.1 / **29.6** | 0.026 / **0.029** |
+
+| Baseline | Split | Ordering Δ | Normals Δ° | AbsRel Δ |
+|---|---|---|---|---|
+| H1 | selection | −0.02 [−1.02, +0.98] | −2.34 [−3.12, −1.54]* | −0.0057 [−0.0073, −0.0044]* |
+| H1 | held-out | −0.60 [−1.59, +0.30] | −2.50 [−3.02, −2.02]* | −0.0063 [−0.0075, −0.0050]* |
+| H1s2 | selection | +0.74 [−0.50, +2.04] | −4.44 [−5.32, −3.59]* | −0.0072 [−0.0084, −0.0059]* |
+| H1s2 | held-out | +0.43 [−0.55, +1.43] | −4.51 [−5.03, −3.99]* | −0.0089 [−0.0104, −0.0075]* |
+| H5 | selection | −0.11 [−1.68, +1.21] | +0.41 [−0.56, +1.63] | −0.0001 [−0.0017, +0.0016] |
+| H5 | held-out | +0.99 [−0.03, +1.95] | −0.13 [−0.71, +0.43] | −0.0016 [−0.0026, −0.0006]* |
+| D2 | selection | −1.31 [−2.39, −0.22]* | −2.08 [−2.85, −1.25]* | −0.0057 [−0.0073, −0.0043]* |
+| D2 | held-out | −1.38 [−2.27, −0.49]* | −2.36 [−2.97, −1.77]* | −0.0066 [−0.0081, −0.0051]* |
+
+- **Best surface shape of any run, with ordering at H1's level.** Held-out AbsRel 0.029 is the lowest so far (H5 0.031)
+  and normals match H5. Against both H1 seeds, normals improve by 2.5–4.5° and AbsRel by 0.006–0.009, beyond the 2.0° /
+  0.003 seed gap; ordering is inside seed noise.
+- **Versus H5 (varied FOV, G-Objaverse only):** adding the other two sources and the line loss gives about +1 held-out
+  ordering point (interval touches zero) and slightly lower AbsRel; normals unchanged. On selection the two are tied.
+- **D2's ordering gain did not carry over.** H8 has the same line loss yet is 1.3–1.4 ordering points below D2 on both
+  splits. Either varied FOV costs ordering (F2 vs F1 and F4 vs F3 showed small negative, non-significant changes), or
+  D2's gain was partly seed luck. H8 cannot separate these; the same recipe without the line loss, or a second D2 seed,
+  would.
+- The ordering/shape trade seen in F and H5 persists: varied FOV buys shape, the fixed-FOV mix buys ordering. No single
+  run is best on both.
+
 ## 10. Train vs test drawings (domain shift, December 13)
 
 Medians over 300 drawings per group at the model's 518 px input; ink = darker than 200/255. DifferSketching is the
