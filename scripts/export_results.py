@@ -29,10 +29,15 @@ def main():
     args = ap.parse_args()
     out = Path(args.out); out.mkdir(exist_ok=True)
     everything = {'exported': time.strftime('%Y-%m-%dT%H:%M:%S%z'), 'hosts': {}}
+    old = out / 'all-results.json'
+    previous = json.loads(old.read_text())['hosts'] if old.exists() else {}
     for host in args.hosts:
         cols = [c for c, hs in COLLECTIONS if host in hs]
         data = fetch(host, cols, {}, {}, no_lines=True) if cols else None
         if data is None:
+            if host in previous:  # host unreachable: keep its last export instead of dropping its runs
+                everything['hosts'][host] = previous[host]
+                print(f'{host}: kept previous export ({len(previous[host])} arms)', flush=True)
             continue
         everything['hosts'][host] = {ad: {'collection': a['collection'], 'arm': a['arm'],
                                           'runs': {d: {'run_id': r['run_id'], 'status': r['status']} for d, r in a['runs'].items()},

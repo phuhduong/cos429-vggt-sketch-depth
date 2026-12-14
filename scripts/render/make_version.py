@@ -23,7 +23,7 @@ ROOT = Path('data')
 
 
 def stem_of(row, parent_loader):
-    if parent_loader == 'cad2sketch':
+    if parent_loader in ('cad2sketch', 'abo'):
         return row['source_id'].split('/', 1)[1]
     if parent_loader == 'gobjaverse':
         return row['object_id']

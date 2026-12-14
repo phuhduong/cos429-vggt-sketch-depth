@@ -276,7 +276,7 @@ re-draw, stroke perturbation (p 0.7), camera homography (p 0.7), hatching (p 0.4
 
 - **Seed noise: about 1 ordering point and 2° of normals.** H1 and H1s2 differ only in the seed and end 1.0 ordering
   point, 2.0° and 0.003 AbsRel apart on held-out. H1, H3, E9 (82.0), G6 (82.0) and H2 cannot be ranked on ordering from
-  one seed each. No paired bootstraps have been run for this section.
+  one seed each. Paired bootstraps for H1s2, H6 and D2 are in 9b.
 - **Adding the 12-view data to the mix (H3 vs H1) shows no gain** beyond that noise.
 - **H5 has the best shape of any 50k run:** held-out normals 2.4° better than the better H1 seed and the lowest final
   AbsRel, with ordering inside seed noise of the others. Varied FOV and augmentation stack (F4 at 20k: 28.3° / 0.029 sel).
@@ -284,8 +284,44 @@ re-draw, stroke perturbation (p 0.7), camera homography (p 0.7), hatching (p 0.4
 - Variety, not volume, is what has helped: sources (E3 → E9 +3.3), augmentations (E3 → G6 +3.3), FOV, view spread.
   More of the same has not: 12 → 20 views (V20), 12-view data added to the mix (H3), and 2× objects (E12) only +1.15.
 
-Running: H6 = H1 + outline gaps and stray strokes (p 0.6); H7 = H1 + darker ink (p 0.7) and construction lines kept in
-only half the re-drawn sketches; D2 = H1 + line-consistency loss (weight 1.3). Baseline for all three: both H1 seeds.
+### 9b. H6 and D2: additions to H1 (December 14)
+
+Same recipe as H1 plus one change; final checkpoint, depth head.
+
+| ID | Change to H1 | Ordering, sel | Ordering, held-out | Normals ° sel / held-out | AbsRel sel / held-out |
+|---|---|---|---|---|---|
+| H6 | outline gaps and stray strokes (p 0.6) | 80.9 | 82.1 | 30.7 / 32.2 | 0.032 / 0.035 |
+| D2 | label-free line-consistency loss (weight 1.3) | **82.0** | **83.2** | 30.2 / 31.9 | 0.032 / 0.036 |
+
+Paired bootstrap over 3D models (2,000 resamples, all models with a score; `scripts/bootstrap_vs_baseline.py`), arm minus
+baseline, 95% interval, * = excludes zero:
+
+| Arm | Baseline | Split | Ordering Δ | Normals Δ° | AbsRel Δ |
+|---|---|---|---|---|---|
+| D2 | H1 | selection | +1.29 [+0.43, +2.27]* | −0.26 [−0.59, +0.10] | −0.0000 [−0.0008, +0.0008] |
+| D2 | H1 | held-out | +0.78 [−0.01, +1.54] | −0.14 [−0.52, +0.22] | +0.0003 [−0.0004, +0.0011] |
+| D2 | H1s2 | selection | +2.05 [+0.87, +3.47]* | −2.36 [−3.01, −1.70]* | −0.0014 [−0.0027, −0.0002]* |
+| D2 | H1s2 | held-out | +1.80 [+1.07, +2.55]* | −2.15 [−2.73, −1.55]* | −0.0023 [−0.0035, −0.0013]* |
+| H6 | H1 | selection | +0.25 [−0.66, +1.25] | +0.23 [−0.25, +0.69] | +0.0001 [−0.0009, +0.0012] |
+| H6 | H1 | held-out | −0.30 [−0.99, +0.41] | +0.10 [−0.31, +0.55] | −0.0000 [−0.0009, +0.0009] |
+| H6 | H1s2 | selection | +1.01 [−0.32, +2.48] | −1.87 [−2.56, −1.17]* | −0.0013 [−0.0025, −0.0001]* |
+| H6 | H1s2 | held-out | +0.73 [−0.14, +1.69] | −1.91 [−2.54, −1.25]* | −0.0026 [−0.0038, −0.0014]* |
+| H1s2 | H1 | selection | −0.76 [−1.92, +0.35] | +2.10 [+1.38, +2.79]* | +0.0014 [+0.0001, +0.0028]* |
+| H1s2 | H1 | held-out | −1.02 [−1.98, −0.08]* | +2.01 [+1.53, +2.50]* | +0.0026 [+0.0014, +0.0039]* |
+
+- **D2 has the highest ordering of any run on both splits** (previous best held-out: H1 and H3 at 82.4; selection: E9 at
+  81.8). It is ahead of both H1 seeds, clearly in three of four comparisons; the held-out gap over the better seed just
+  touches zero. Normals and AbsRel are unchanged from H1. One D2 seed only.
+- **The two H1 seeds differ from each other by more than their bootstrap intervals** (last two rows). The intervals
+  resample test models with the weights fixed, so they understate run-to-run variation. D2's gain over H1 (+0.8 to +1.3)
+  is the same size as the seed gap; a second D2 seed is needed before calling it an effect of the loss.
+- **H6 is indistinguishable from H1** and better only than the weaker seed. Consistent with section 10: training drawings
+  already have more off-object ink than DifferSketching, and stray strokes add to it.
+- D1 (section 11) predicted little from this loss: line/ink overlap did not track depth error per sketch. D2 improving
+  ordering anyway means overlap as a per-sketch diagnostic and overlap as a training signal behave differently.
+
+Still running: H7 = H1 + darker ink (p 0.7) and construction lines kept in only half the re-drawn sketches (step 31k of
+50k at the last check, December 14).
 
 ## 10. Train vs test drawings (domain shift, December 13)
 
