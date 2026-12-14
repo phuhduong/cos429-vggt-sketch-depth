@@ -7,6 +7,7 @@ from a single sketch of an object and measures it on human sketches. Last update
 
 | If you want | Read |
 |---|---|
+| One table of every run: what it changed and how it scored | [EXPERIMENTS.md](EXPERIMENTS.md) |
 | Every result table, with confidence intervals and takeaways | [results/advisor-tables-2026-12-11.md](results/advisor-tables-2026-12-11.md) (sections 1–12; "Key findings to keep" at the top) |
 | One headline row per finished run, vs pretrained | [results/sketchdata.md](results/sketchdata.md) |
 | Why the experiments were chosen, datasets, evaluation protocol | [docs/sketch-data-plan.md](docs/sketch-data-plan.md), [docs/sketch-data-experiments.md](docs/sketch-data-experiments.md) |
