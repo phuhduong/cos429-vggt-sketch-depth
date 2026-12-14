@@ -9,6 +9,10 @@ the same object helps.
 1. [OpenSketch benchmark](docs/opensketch-benchmark.md)
 2. [G-Objaverse training and evaluation](docs/gobjaverse-training.md)
 
+## Poster figures
+
+[Browse all seven figures, source images and plotting code](docs/poster/).
+
 ## Run the pipeline
 
 See [pipeline setup, training, evaluation, W&B and AWS instructions](docs/pipeline.md).

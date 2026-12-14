@@ -1,0 +1,72 @@
+% Each page is one numbered figure from the 36 x 24 inch COS 429 poster.
+% Compile with XeLaTeX. The example rows retain the poster's crop and label order.
+\documentclass[multi=panel,border=0pt]{standalone}
+\usepackage{fontspec,graphicx,xcolor}
+\graphicspath{{assets/}}
+\newfontfamily\Lato[Ligatures=TeX,Extension=.ttf,UprightFont=*-Regular]{Lato}
+\definecolor{ink}{HTML}{171E25}
+\newenvironment{panel}[1]{%
+  \begin{minipage}{#1bp}\color{ink}\Lato\fontsize{17.85bp}{20.2bp}\selectfont
+}{\end{minipage}}
+\newcommand{\namebox}[2]{\makebox[#1\linewidth]{#2}}
+\newcommand{\chart}[1]{\includegraphics[page=#1,width=\linewidth]{sketch-results.pdf}}
+\newcommand{\view}[2]{\includegraphics[trim={#2},clip,width=.176\linewidth]{#1}}
+% The saved grid uses a different encoder order from the poster.
+\newcommand{\depth}[2]{%
+  \includegraphics[trim={#1bp 488bp #2bp 386bp},clip,width=.156\linewidth]{depth-grid.png}}
+
+\begin{document}
+% 1. F3 single-view predictions at OpenSketch landmarks
+\begin{panel}{744}
+\chart{1}
+\end{panel}
+
+% 2. Training examples and illustrations
+\begin{panel}{744}
+\hbox{\includegraphics[width=\linewidth]{training-examples.png}}
+\vskip3.65bp
+\hbox to\linewidth{\hss
+  \namebox{.2}{G-Objaverse}\namebox{.2}{Redrawn}\namebox{.2}{Hatched}%
+  \namebox{.2}{ABO}\namebox{.2}{CAD2Sketch}\hss}
+\end{panel}
+
+% 3. DifferSketching registration
+\begin{panel}{744}
+\hbox to\linewidth{%
+  \view{bumps-render.png}{85 136 82 77}\hfil
+  \view{bumps-original.png}{90 110 77 103}\hfil
+  \view{bumps-registered.png}{85 136 82 77}\hfil
+  \view{b-depth.png}{85 136 82 77}}
+\vskip3.65bp
+\hbox to\linewidth{%
+  \namebox{.194}{3D render}\hfil\namebox{.194}{Original}\hfil
+  \namebox{.194}{Registered}\hfil\namebox{.194}{Reference depth}}
+\end{panel}
+
+% 4. Held-out accuracy, surface normals and paired comparisons
+\begin{panel}{890}
+\chart{2}
+\end{panel}
+
+% 5. Loss histories
+\begin{panel}{823.25}
+\chart{3}
+\end{panel}
+
+% 6. Change in accuracy with a second drawing
+\begin{panel}{704.85}
+\chart{4}
+\end{panel}
+
+% 7. Synthetic depth estimates from the four smaller models
+\begin{panel}{762}
+\hbox to\linewidth{%
+  \depth{31}{796}\hfil\depth{186}{641}\hfil\depth{495}{332}\hfil
+  \depth{340.5}{486.5}\hfil\depth{649.5}{177.5}\hfil\depth{804}{23}}
+\vskip4.65bp
+\hbox to\linewidth{\fontsize{17bp}{19bp}\selectfont
+  \namebox{.156}{Sketch}\hfil\namebox{.156}{Reference}\hfil
+  \namebox{.156}{VGG random}\hfil\namebox{.156}{VGG pretrained}\hfil
+  \namebox{.156}{ResNet-50}\hfil\namebox{.156}{DINOv2}}
+\end{panel}
+\end{document}
