@@ -103,6 +103,7 @@ def fig_sources(out, picks):
         tiles += [image(s), depth_of(s)]; labels += [name, 'its depth label']
         print(name, i, ds.rows[i]['object_id'], flush=True)
     strip(tiles, labels, out / 'new-sources.png')
+    strip(tiles[0::2] + tiles[1::2], labels[0::2] + ['depth label'] * 3, out / 'new-sources-grid.png', rows=2)
 
 
 def fig_augment(out):
@@ -138,6 +139,14 @@ def fig_explain(out):
     ax.set_title('Surface normals: the direction\neach patch of surface faces', fontsize=9, y=-.22, color=INK)
     fig.subplots_adjust(wspace=.05)
     fig.savefig(out / 'new-depth-points-normals.png'); plt.close(fig); print('wrote new-depth-points-normals.png', flush=True)
+
+
+def fig_rgb(out):
+    ds = open_ds(GOBJ)
+    s = sample(ds, find(ds, OBJECT), view='00000')
+    rgb = np.asarray(s['rgb'][0])
+    rgb = (rgb * 255).round().astype(np.uint8) if rgb.max() <= 1.001 else rgb.astype(np.uint8)
+    strip([rgb, image(s), depth_of(s)], ['Colour render', 'Line drawing of the same view', 'Depth'], out / 'new-rgb-sketch-depth.png')
 
 
 def azimuth(s):
@@ -197,6 +206,7 @@ def fig_fov(out, npz):
         labels += [f'FOV {np.degrees(fov):.0f}°', f'camera distance {np.linalg.norm(c2w[:3, 3]):.1f}']
     n = len(d['fov'])
     strip(tiles[0::2] + tiles[1::2], labels[0::2] + labels[1::2], out / 'new-fov-strip.png', rows=2)
+    strip(tiles[0::2], labels[0::2], out / 'new-fov-sketches.png')
 
 
 def fig_chart(out):
@@ -216,12 +226,13 @@ def fig_chart(out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default='docs/poster/assets'); ap.add_argument('--fov-npz')
-    ap.add_argument('--only', nargs='+', default=['sources', 'augment', 'explain', 'views', 'fov', 'chart'])
+    ap.add_argument('--only', nargs='+', default=['sources', 'augment', 'explain', 'views', 'fov', 'chart', 'rgb'])
     ap.add_argument('--picks', nargs=3, default=[OBJECT, '0', '0'], help='G-Objaverse id, ABO id or index, CAD2Sketch id or index')
     args = ap.parse_args()
     out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
     picks = [int(p) if p.isdigit() else p for p in args.picks]
     if 'chart' in args.only: fig_chart(out)
+    if 'rgb' in args.only: fig_rgb(out)
     if 'sources' in args.only: fig_sources(out, picks)
     if 'explain' in args.only: fig_explain(out)
     if 'augment' in args.only: fig_augment(out)

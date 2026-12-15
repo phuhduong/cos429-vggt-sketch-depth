@@ -1,0 +1,30 @@
+% !TeX program = xelatex
+% COS 429. 36 x 24 inches, built with XeLaTeX.
+% Based on Qihong Li's Princeton poster template and Anish Athalye's
+% Gemini theme (Gemini-LICENSE.md). ChatGPT assisted with copy, layout,
+% LaTeX, plotting and validation. Project notebook v10, commit 970214e.
+\documentclass[final]{beamer}
+\usepackage[size=custom,width=91.44,height=60.96,scale=1]{beamerposter}
+\usetheme{gemini}
+\usecolortheme{princeton}
+\usepackage{array,graphicx,booktabs,anyfontsize,colortbl,tikz}
+\usepackage{ragged2e}
+\usepackage{amsmath}
+\graphicspath{{assets/}}
+\title{Estimating Depth from Hand-Drawn Sketches}
+\author{Santiago Criado, Phu Duong, Shreyas Garimella}
+\institute{Department of Computer Science, Princeton University}
+\hypersetup{pdftitle={Estimating Depth from Hand-Drawn Sketches},pdfsubject={COS 429 Computer Vision, Fall 2026}}
+
+% Version 2 layout: text and tables are in poster-content-v2.tex (main.tex builds the earlier version).
+% poster-figures.tex selects four pages from assets/sketch-results.pdf.
+% The page grid, typography and bibliography are in poster-layout.tex.
+\input{poster-layout}
+\input{poster-figures}
+
+\begin{document}
+\begin{frame}[plain]
+\input{poster-content-v2}
+\PlacePoster
+\end{frame}
+\end{document}

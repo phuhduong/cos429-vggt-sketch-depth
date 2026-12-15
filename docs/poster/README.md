@@ -115,3 +115,13 @@ These are built from training data by `scripts/poster/make_figures.py`; none use
 | `new-training-losses.png`, `.pdf` | Depth, depth-gradient and line losses for seven runs; CSVs in `results/training-curves/` | Right: training curves |
 
 The G-Objaverse object is the one already used in figure 2. The field-of-view strip needs Blender: `blender -b --factory-startup --python scripts/poster/fov_strip_blender.py -- MESH OUT.npz 15 28 42 55`, then `make_figures.py --only fov --fov-npz OUT.npz`.
+
+## Version 2 of the poster (December 14)
+
+`main-v2.tex` builds a reorganised poster from `poster-content-v2.tex`; `main.tex` and `poster-content.tex` are unchanged. It uses the same layout, theme and figure files, plus the `new-*.png` assets.
+
+- Left: the problem, encoders pretrained on photographs, VGGT and its outputs, the evaluation data.
+- Middle: one mini panel per experiment series (sources, views and cameras, augmentations, losses), each with a figure and a table.
+- Right: the stacked results table, training curves, freehand sketches, conclusions.
+
+It has not been compiled. After the first build, check the three `height ... cols` lines in the log: each column must be at most 1402bp. If one is over, reduce a figure width in that column of `poster-content-v2.tex`.

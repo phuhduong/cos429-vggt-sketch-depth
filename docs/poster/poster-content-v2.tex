@@ -1,0 +1,215 @@
+% Version 2 of the poster body (December 14). Same macros and page grid as poster-content.tex.
+% Left: problem, RGB-pretrained baselines, VGGT, evaluation data. Middle: one mini panel per experiment
+% series. Right: stacked results, training curves, freehand sketches, conclusions.
+% Numbers: held-out DifferSketching, depth head, final checkpoint (EXPERIMENTS.md). Figures named new-*.png
+% come from scripts/poster/make_figures.py.
+% NOT YET COMPILED: after the first build, read the three "height ... cols" lines in the log. Each column
+% must be at most 1402bp; shrink a figure width below if one is over.
+
+% --- helpers used only in this file ---
+\newcommand{\mini}[1]{\par\vskip9bp plus 1fil\relax\noindent{\Raleway\bfseries\sz{22}{25}\color{brand}#1}\par\vskip4bp}
+\newcommand{\note}[1]{{\smalltype #1\par}}
+\newcommand{\lead}[1]{{\smalltype\color{muted}#1\par}\vskip4bp}
+% Two blocks side by side, tops aligned: {left width}{left}{right width}{right}
+\newcommand{\twoside}[4]{\par\nointerlineskip\hbox to\hsize{%
+ \vtop{\kern0pt\hsize=#1bp\linewidth=\hsize #2}\hfil
+ \vtop{\kern0pt\hsize=#3bp\linewidth=\hsize #4}}\par}
+\newcommand{\mtbl}[1]{\par\nointerlineskip\hbox to\linewidth{\Lato\sz{16.2}{18.8}%
+ \arrayrulecolor{rulegray}\setlength{\tabcolsep}{5bp}\renewcommand{\arraystretch}{1.0}#1\hss}\par}
+\newcommand{\mhead}{\arrayrulecolor{ink}\toprule[1.1bp]\arrayrulecolor{rulegray}}
+\newcommand{\eq}[1]{\par\vskip5bp\hbox to\linewidth{\sz{15.5}{19}$\displaystyle #1$\hss}}
+
+% =====================================================================================================
+\startcol{\lboxp}{744}
+\hd{From a sketch to a 3D surface}
+A designer's sketch fixes the outline of a part but not how far each surface sits from the viewer. A depth map would give a rough 3D surface to refine in CAD. Depth models are trained on photographs and renders, and few are tested on line drawings.
+\figgap
+\hbox to\linewidth{\hfil\includegraphics[width=.66\linewidth]{new-rgb-sketch-depth.png}\hfil}
+\capt{\fign{1}One G-Objaverse view\R{1} as a colour render, as a line drawing and as the depth map both share.}
+\gap
+On 250 objects, pretrained VGGT\R{4} ranked 92.1\% of point pairs correctly from the colour render and 79.6\% from a line drawing of the same view.\R{7} \textbf{Does fine-tuning on synthetic sketches close that gap for hand-drawn sketches?}
+
+\hdnext{Do photo-trained features transfer?}
+We trained the same depth decoder on four encoders,\R{8--10} using contours of 500 objects.
+\figgap
+\tbl{\begin{tabular}{w{l}{290bp}w{r}{205bp}w{r}{207bp}}
+\tabhead \textbf{Encoder} & \textbf{Synthetic} & \textbf{Freehand view 1} \\
+\midrule[.75bp]
+VGG-16, random & 52.36\% $\to$ 58.84\% & 50.24\% $\to$ 53.26\% \\
+VGG-16, ImageNet & 52.60\% $\to$ 63.65\% & 50.69\% $\to$ 61.72\% \\
+ResNet-50, ImageNet & 51.90\% $\to$ 64.62\% & 48.52\% $\to$ 53.22\% \\
+DINOv2, frozen & 52.42\% $\to$ \textbf{70.01\%} & 45.07\% $\to$ \textbf{70.86\%} \\
+\bottomrule[1bp]\end{tabular}}
+\capt{Ordering accuracy before and after training. Pretraining on photographs helps on sketches, and the strongest features help most. Pretrained VGGT starts at 79.7\% on the synthetic test.}
+
+\hdnext{VGGT and what it predicts}
+The Visual Geometry Grounded Transformer (VGGT-1B)\R{4} takes one or more images of a scene. Its \textbf{depth head} predicts a depth map per image and its \textbf{point head} a 3D position per pixel. We fine-tune the shared features and the depth head on single 518×518 sketches.
+\figgap
+\hbox to\linewidth{\hfil\includegraphics[width=.9\linewidth]{new-depth-points-normals.png}\hfil}
+\capt{\fign{2}Reference labels for one training sketch. Depth is yellow near, purple far.}
+
+\hdnext{Evaluation: registered human sketches}
+\textbf{DifferSketching}\R{5} aligns novice and professional strokes with a 3D render. We fit a camera to the silhouette and render the mesh for reference depth.
+\figgap
+\hbox to\linewidth{\pic{bumps-render.png}{85 136 82 77}\hfil
+\pic{bumps-original.png}{90 110 77 103}\hfil
+\pic{bumps-registered.png}{85 136 82 77}\hfil
+\pic{b-depth.png}{85 136 82 77}}
+\vskip2bp
+\hbox to\linewidth{\smalltype\makebox[.194\linewidth]{3D render}\hfil
+\makebox[.194\linewidth]{Original}\hfil\makebox[.194\linewidth]{Registered}\hfil
+\makebox[.194\linewidth]{Reference depth}}
+\capt{\fign{3}We test on registered sketches of 83 held-out objects (42 more for model selection).}
+\gap
+\textbf{Ordering accuracy}: how often the model picks the closer of two points. \textbf{AbsRel}: mean relative depth error after matching medians. \textbf{Normal error}: mean angle between predicted and reference surface normals.
+\stopcol{\lboxp}{left}
+
+% =====================================================================================================
+\startcol{\mboxp}{890}
+\hd{Experiments: which training sketches transfer?}
+Every run fine-tunes for 50,000 steps on one synthetic sketch per step unless noted. \textbf{Baseline:} outlines, creases and depth jumps traced in four nearby views of 10,000 G-Objaverse objects. Tables give ordering\arup, AbsRel\ardown{} and normal error\ardown{} on held-out registered sketches. Pretrained VGGT: 72.59\%, 3.47\%, 36.76°.
+
+% ---------------------------------------------------------------- 1. data variety
+\mini{1\quad More varied sources}
+\twoside{300}{%
+\hbox{\includegraphics[width=\linewidth]{new-sources-grid.png}}%
+}{574}{%
+\lead{One dataset has one family of shapes and one drawing style. We added Amazon Berkeley Objects (ABO)\R{2} and CAD2Sketch.\R{3}}
+\mtbl{\begin{tabular}{w{l}{330bp}w{r}{66bp}w{r}{66bp}w{r}{66bp}}
+\mhead \textbf{Training data} & \textbf{Order} & \textbf{AbsRel} & \textbf{Normal} \\ \midrule[.6bp]
+G-Objaverse (baseline) & 78.73\% & 3.68\% & 36.96° \\
+CAD2Sketch & 74.49\% & 4.96\% & 39.85° \\
+ABO & 78.95\% & 3.73\% & 32.83° \\
+All three, by object count & 81.60\% & 3.65\% & 33.03° \\
+All three, equal weight & \textbf{82.04\%} & \textbf{3.56\%} & 33.02° \\
+20,000 G-Objaverse objects & 79.82\% & 3.62\% & 33.95° \\
+\bottomrule[.9bp]\end{tabular}}
+\vskip5bp
+\note{\textbf{Mixing sources added 3.3 points.} Doubling the objects from one source added about 1.}
+}
+
+% ---------------------------------------------------------------- 2. views and cameras
+\mini{2\quad More varied views and cameras}
+\twoside{410}{%
+\lead{The baseline sees each object from one side at one field of view (FOV).}
+\hbox{\includegraphics[width=\linewidth]{new-training-views.png}}
+\vskip6bp
+\hbox{\includegraphics[width=\linewidth]{new-multiview-input.png}}
+\vskip3bp
+\note{\color{muted}VGGT can take several sketches at once. We train on one per step, drawn from the views above.}
+}{464}{%
+\mtbl{\begin{tabular}{w{l}{220bp}w{r}{66bp}w{r}{66bp}w{r}{66bp}}
+\mhead \textbf{Views per object} & \textbf{Order} & \textbf{AbsRel} & \textbf{Normal} \\ \midrule[.6bp]
+4 neighbouring (baseline) & 78.73\% & 3.68\% & 36.96° \\
+2 opposite & 79.43\% & \textbf{3.32\%} & 34.21° \\
+5 spread & 79.93\% & 3.49\% & 34.78° \\
+12 spread & \textbf{80.43\%} & 3.33\% & \textbf{33.52°} \\
+20 spread & 78.75\% & 3.65\% & 35.41° \\ \midrule[.6bp]
+\textbf{FOV, 20,000 steps} & & & \\ \midrule[.6bp]
+CAD meshes, fixed 39.6° & 78.21\% & 4.56\% & 38.73° \\
+CAD meshes, varied 15--55° & 77.92\% & 3.97\% & 35.81° \\
+G-Objaverse, fixed 39.6° & 81.19\% & 3.51\% & 32.40° \\
+G-Objaverse, varied 15--55° & 80.93\% & \textbf{3.19\%} & \textbf{30.24°} \\
+\bottomrule[.9bp]\end{tabular}}
+\vskip5bp
+\hbox to\linewidth{\hfil\includegraphics[width=.86\linewidth]{new-fov-sketches.png}\hfil}
+\vskip3bp
+\note{\textbf{Spread views beat nearby ones, with no gain past 12. Varying FOV improves shape}: normal error falls 2--3° on both collections with ordering unchanged.}
+}
+
+% ---------------------------------------------------------------- 3. augmentations
+\mini{3\quad More varied drawings}
+\twoside{380}{%
+\hbox{\includegraphics[width=\linewidth]{new-augmentations.png}}%
+}{494}{%
+\lead{Each training sketch is drawn once by fixed rules. People draw one shape many ways.}
+\mtbl{\begin{tabular}{w{l}{250bp}w{r}{66bp}w{r}{66bp}w{r}{66bp}}
+\mhead \textbf{Augmentation} & \textbf{Order} & \textbf{AbsRel} & \textbf{Normal} \\ \midrule[.6bp]
+None (baseline) & 78.73\% & 3.68\% & 36.96° \\
+Re-draw every epoch & 79.35\% & 3.59\% & 35.02° \\
+Stroke perturbation & 79.94\% & 3.48\% & 35.00° \\
+Homography: tilt, roll, zoom & 80.50\% & 3.57\% & 34.18° \\
+Style mix\R{7} & 79.82\% & 3.42\% & 34.49° \\
+Hatching & 80.77\% & \textbf{3.38\%} & 34.18° \\
+All five & 81.96\% & 3.41\% & 33.66° \\ \midrule[.6bp]
+Three sources + four of these & \textbf{82.42\%} & 3.52\% & 32.05° \\
+\quad + gaps, stray strokes & 82.11\% & 3.51\% & 32.16° \\
+\quad + dark ink, fewer guides & 81.91\% & 3.45\% & \textbf{31.56°} \\
+\bottomrule[.9bp]\end{tabular}}
+\vskip5bp
+\note{\textbf{Together the five added 3.2 points.} Imitating human strokes (last two rows) did not help.}
+}
+
+% ---------------------------------------------------------------- 4. losses
+\mini{4\quad Extra losses}
+\twoside{420}{%
+\lead{Ordering improved but shape did not, so we supervised shape and ordering directly. $d$ is predicted depth, $d^*$ the label, $c$ confidence, $\mathbf{n}$ a surface normal.}
+\eq{\mathcal{L}_{\mathrm{base}}=\mathrm{mean}_p\,\big[c_p\big(|d_p-d^*_p|+\|\nabla d_p-\nabla d^*_p\|\big)-\alpha\log c_p\big]}
+\eq{\mathcal{L}_{\mathrm{normal}}=\mathrm{mean}_{p,s}\,\big(1-\mathbf{n}_s(d)_p\cdot\mathbf{n}_s(d^*)_p\big),\quad s\in\{1,2,4\}}
+\eq{\mathcal{L}_{\mathrm{virtual}}=\mathrm{mean}_{abc}\,\big\|\mathbf{n}(P_a,P_b,P_c)-\mathbf{n}(P^*_a,P^*_b,P^*_c)\big\|_1}
+\eq{\mathcal{L}_{\mathrm{rank}}=\mathrm{mean}_{ab}\,\tau\,\mathrm{softplus}\big((m-s_{ab}\log\tfrac{d_a}{d_b})/\tau\big)}
+\eq{\mathcal{L}_{\mathrm{line}}=\mathrm{mean}_p\,\ell_p(d)\,\min\!\big(\mathrm{dist}_p(\mathrm{ink}),r\big)/r}
+\vskip5bp
+\note{\color{muted}$s_{ab}$: which point is closer in the label. $\ell_p(d)$: where the predicted depth implies a line (a depth jump or crease). The line loss uses no depth labels.}
+}{454}{%
+\mtbl{\begin{tabular}{w{l}{210bp}w{r}{66bp}w{r}{66bp}w{r}{66bp}}
+\mhead \textbf{Baseline +, 20,000 steps} & \textbf{Order} & \textbf{AbsRel} & \textbf{Normal} \\ \midrule[.6bp]
+Local normals & 80.90\% & 3.46\% & \textbf{31.69°} \\
+Virtual normals & 79.46\% & 3.75\% & 35.57° \\
+Pairwise ranking & 80.99\% & \textbf{3.38\%} & 33.13° \\
+Camera head & \textbf{81.44\%} & 3.47\% & 32.76° \\
+Point head & 80.67\% & 3.55\% & 33.48° \\ \midrule[.6bp]
+\textbf{Augmented mix +} & & & \\ \midrule[.6bp]
+Nothing & 82.42\% & 3.52\% & 32.05° \\
+Line loss & \textbf{83.19\%} & 3.55\% & 31.91° \\
+\bottomrule[.9bp]\end{tabular}}
+\vskip5bp
+\note{The baseline scores about 81.1\% at 20,000 steps, so no supervised loss improved ordering; local normals cut normal error by 1.2°. \textbf{The line loss gave the best ordering of any run.}}
+}
+\stopcol{\mboxp}{centre}
+
+% =====================================================================================================
+\startcol{\rboxp}{762}
+\hd{Stacking the recipes}
+\tbl{\begin{tabular}{w{l}{372bp}w{r}{108bp}w{r}{96bp}w{r}{130bp}}
+\tabhead \textbf{Run\hspace{25bp}Recipe} & \textbf{Ordering\arup} & \textbf{AbsRel\ardown} & \textbf{Normal\ardown} \\
+\midrule[.75bp]
+\run{}Pretrained VGGT & 72.59\% & 3.47\% & 36.76° \\
+\run{E3}G-Objaverse baseline & 78.73\% & 3.68\% & 36.96° \\
+\run{E9}+ three sources, equal mix & 82.04\% & 3.56\% & 33.02° \\
+\run{H1}+ four augmentations & 82.42\% & 3.52\% & 32.05° \\
+\run{H1s2}\quad same, second seed & 81.42\% & 3.78\% & 34.07° \\
+\rowcolor{warm}\run{D2}+ line loss & \textbf{83.19\%} & 3.55\% & 31.91° \\
+\run{H5}Varied FOV, G-Objaverse, aug. & 80.89\% & 3.05\% & 29.69° \\
+\rowcolor{cool}\run{H8}Varied FOV, mix, aug., line loss & 81.80\% & \textbf{2.89\%} & \textbf{29.55°} \\
+\bottomrule[1bp]\end{tabular}}
+\gap
+Each row adds one change to the row above, except the two varied-FOV rows. The two seeds of the augmented mix differ by 1.0 point and 2.0°, so smaller gaps are noise.
+\figgap
+\hbox{\resultplot}
+\capt{\fign{4}Every final checkpoint (left) and paired gains over the baseline with 95\% bootstrap intervals across objects (right). Ordering improved in all 38 runs.}
+
+\hdnext{Training curves}
+\hbox to\linewidth{\hfil\lossplot\hfil}
+\capt{\fign{5}Training loss, averaged over 1,000 steps. Runs train on different data, so a lower curve is not a better model: the three-source mix ends lowest but is not the best.}
+
+\hdnext{Freehand sketches did not improve}
+\tbl{\begin{tabular}{w{l}{229bp}w{r}{145bp}w{r}{135bp}w{r}{197bp}}
+\tabhead \textbf{Ordering accuracy} & \textbf{Pretrained} & \textbf{Baseline} & \textbf{Three sources}\\
+\midrule[.75bp]
+Registered & 72.59\% & 78.73\% & \textbf{82.04\%} \\
+Freehand view 1 & \textbf{79.39\%} & 79.23\% & 74.52\% \\
+Freehand view 2 & \textbf{74.17\%} & 73.45\% & 71.82\% \\
+\bottomrule[1bp]\end{tabular}}
+\gap
+OpenSketch\R{6} leaves strokes where the artist drew them and scores depth at marked points. Of the 18 runs tested, none beat pretrained VGGT on view 1. The best recipes above have no freehand scores yet.
+
+\hdnext{Conclusions}
+\textbf{Fine-tuning on synthetic sketches helps on registered human sketches}: ordering rose in every run, by up to 10.6 points.
+\gap
+\textbf{Variety beats volume.} More sources, more drawing styles and spread views each helped. More views or objects of the same kind did not.
+\gap
+\textbf{Surface shape needs varied cameras.} With varied FOV, normal error fell 7.2° and AbsRel 0.58 points against pretrained VGGT.
+\gap
+\textbf{No recipe is best at both.} The fixed-FOV mix with line loss orders points best; the varied-FOV mix recovers shape best. Most settings have one seed.
+\stopcol{\rboxp}{right}
