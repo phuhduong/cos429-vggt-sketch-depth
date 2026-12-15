@@ -79,3 +79,20 @@ build/poster-env/bin/python docs/poster/plots.py
 [os2]: https://github.com/phuhduong/cos429-vggt-sketch-depth/blob/970214e93920cc9e84ffc9ef597a76e4f2f46950/results/modal/F3-opensketch-v2.json
 [logs]: https://github.com/phuhduong/cos429-vggt-sketch-depth/tree/970214e93920cc9e84ffc9ef597a76e4f2f46950/results/training-curves
 [grid]: https://github.com/phuhduong/cos429-vggt-sketch-depth/blob/970214e93920cc9e84ffc9ef597a76e4f2f46950/output/backbones/qualitative-grid.png
+
+## New figures for the experiment panels (December 14)
+
+These are built from training data by `scripts/poster/make_figures.py`; none uses a model prediction. Depth colours match the other figures (yellow near, purple far). Tables and loss equations for the same panels are in [new-panels.tex](new-panels.tex).
+
+| File in `assets/` | Shows | Panel |
+|---|---|---|
+| `new-depth-points-normals.png` | One sketch with its depth map, point map and surface normals | Left: what the model predicts |
+| `new-sources.png` | A training sketch and its depth label from G-Objaverse, Amazon Berkeley Objects and CAD2Sketch | Data variety |
+| `new-training-views.png` | Camera positions and sketches for 4 neighbouring views and for spread views of one object | Views |
+| `new-views-chart.png`, `.pdf` | Ordering and normal error against spread views per object (V2, V5, E11, V20) | Views |
+| `new-multiview-input.png` | Several sketches of one object entering VGGT together, one depth map out per sketch. The depth maps drawn are reference labels, not predictions | Views |
+| `new-fov-strip.png` | One ABO mesh from one direction at 15°, 28°, 42° and 55°, with the camera moved so the object stays the same size | Views (field of view) |
+| `new-augmentations.png` | One sketch under each of the seven augmentations (`-with-depth` adds the depth label after each) | Augmentations |
+| `new-training-losses.png`, `.pdf` | Depth, depth-gradient and line losses for seven runs; CSVs in `results/training-curves/` | Right: training curves |
+
+The G-Objaverse object is the one already used in figure 2. The field-of-view strip needs Blender: `blender -b --factory-startup --python scripts/poster/fov_strip_blender.py -- MESH OUT.npz 15 28 42 55`, then `make_figures.py --only fov --fov-npz OUT.npz`.

@@ -1,0 +1,97 @@
+% Tables and equations for the experiment mini panels and the stacked results table.
+% Numbers: held-out DifferSketching, depth head, final checkpoint (EXPERIMENTS.md, commit 970214e + H8).
+% Each table is a plain booktabs tabular; wrap it in \tbl{...} and add \tabhead as in poster-content.tex.
+% Figures named new-*.png are in docs/poster/assets.
+
+% ---------- Experiment 1: data variety.  Figure: new-sources.png
+\begin{tabular}{lrrr}
+\textbf{Training data} & \textbf{Ordering} & \textbf{AbsRel} & \textbf{Normal error} \\ \midrule
+G-Objaverse (baseline, E3)        & 78.73\% & 3.68\% & 36.96° \\
+CAD2Sketch (E1)                   & 74.49\% & 4.96\% & 39.85° \\
+Amazon Berkeley Objects (E5)      & 78.95\% & 3.73\% & 32.83° \\
+All three, by object count (E7)   & 81.60\% & 3.65\% & 33.03° \\
+All three, equal weight (E9)      & \textbf{82.04\%} & \textbf{3.56\%} & 33.02° \\
+20,000 G-Objaverse objects (E12)  & 79.82\% & 3.62\% & 33.95° \\ \bottomrule
+\end{tabular}
+
+% ---------- Experiment 2: views and cameras.
+% Figures: new-training-views.png, new-views-chart.pdf, new-multiview-input.png, new-fov-strip.png
+\begin{tabular}{lrrr}
+\textbf{Training views per object} & \textbf{Ordering} & \textbf{AbsRel} & \textbf{Normal error} \\ \midrule
+4 neighbouring (baseline, E3) & 78.73\% & 3.68\% & 36.96° \\
+2 opposite (V2)               & 79.43\% & \textbf{3.32\%} & 34.21° \\
+5 spread (V5)                 & 79.93\% & 3.49\% & 34.78° \\
+12 spread (E11)               & \textbf{80.43\%} & 3.33\% & \textbf{33.52°} \\
+20 spread (V20)               & 78.75\% & 3.65\% & 35.41° \\ \bottomrule
+\end{tabular}
+
+\begin{tabular}{lrrr}
+\textbf{Field of view, 20,000 steps} & \textbf{Ordering} & \textbf{AbsRel} & \textbf{Normal error} \\ \midrule
+CAD meshes, fixed 39.6° (F1)      & 78.21\% & 4.56\% & 38.73° \\
+CAD meshes, varied 15--55° (F2)   & 77.92\% & 3.97\% & 35.81° \\
+G-Objaverse, fixed 39.6° (F3)     & 81.19\% & 3.51\% & 32.40° \\
+G-Objaverse, varied 15--55° (F4)  & 80.93\% & \textbf{3.19\%} & \textbf{30.24°} \\ \bottomrule
+\end{tabular}
+
+% ---------- Experiment 3: augmentations.  Figure: new-augmentations.png
+% The first seven rows start from the G-Objaverse baseline; the last three from the augmented three-source mix.
+\begin{tabular}{lrrr}
+\textbf{Augmentation} & \textbf{Ordering} & \textbf{AbsRel} & \textbf{Normal error} \\ \midrule
+None (baseline, E3)                    & 78.73\% & 3.68\% & 36.96° \\
+Re-draw every epoch (G1)               & 79.35\% & 3.59\% & 35.02° \\
+Stroke perturbation (G2)               & 79.94\% & 3.48\% & 35.00° \\
+Homography: tilt, roll, zoom, shift (G3) & 80.50\% & 3.57\% & 34.18° \\
+Style mix (G4)                         & 79.82\% & 3.42\% & 34.49° \\
+Hatching (G5)                          & 80.77\% & 3.38\% & 34.18° \\
+All five (G6)                          & 81.96\% & 3.41\% & 33.66° \\ \midrule
+Augmented three-source mix (H1)        & 82.42\% & 3.52\% & 32.05° \\
+\quad + gaps and stray strokes (H6)    & 82.11\% & 3.51\% & 32.16° \\
+\quad + dark ink, fewer guides (H7)    & 81.91\% & 3.45\% & 31.56° \\ \bottomrule
+\end{tabular}
+
+% ---------- Experiment 4: losses.
+% Compare the first block with the baseline at 20,000 steps (about 81.1% ordering), not with its final 78.73%.
+\begin{tabular}{lrrr}
+\textbf{Added to the baseline, 20,000 steps} & \textbf{Ordering} & \textbf{AbsRel} & \textbf{Normal error} \\ \midrule
+Local normals at three scales (A1) & 80.90\% & 3.46\% & \textbf{31.69°} \\
+Virtual normals (A2)               & 79.46\% & 3.75\% & 35.57° \\
+Pairwise ranking (A3)              & 80.99\% & \textbf{3.38\%} & 33.13° \\
+Camera head (A4)                   & \textbf{81.44\%} & 3.47\% & 32.76° \\
+Point head (A5)                    & 80.67\% & 3.55\% & 33.48° \\ \midrule
+\textbf{Added to the augmented mix, 50,000 steps} & & & \\ \midrule
+Nothing (H1)                       & 82.42\% & 3.52\% & 32.05° \\
+Line-consistency loss (D2)         & \textbf{83.19\%} & 3.55\% & 31.91° \\ \bottomrule
+\end{tabular}
+
+% Loss equations, as implemented in sketch_depth/model.py and VGGT's training loss.
+% d = predicted depth, d* = reference depth, c = predicted confidence, M = object pixels,
+% n(.) = unit normal of the surface lifted through the reference intrinsics.
+\begin{align*}
+\mathcal{L}_{\text{base}} &= \frac{1}{|M|}\sum_{p\in M}\Big[c_p\,\big(|d_p-d^*_p| + \|\nabla d_p-\nabla d^*_p\|_1\big) - \alpha\log c_p\Big]
+  && \text{gradients at several scales}\\
+\mathcal{L}_{\text{normal}} &= \frac{1}{3}\sum_{s\in\{1,2,4\}}\ \operatorname*{mean}_{p}\ \big(1-\mathbf{n}_s(d)_p\cdot\mathbf{n}_s(d^*)_p\big)
+  && \text{neighbours } s \text{ pixels apart}\\
+\mathcal{L}_{\text{virtual}} &= \operatorname*{mean}_{(a,b,c)}\ \big\|\mathbf{n}(P_a,P_b,P_c)-\mathbf{n}(P^*_a,P^*_b,P^*_c)\big\|_1
+  && \text{planes through point triplets}\\
+\mathcal{L}_{\text{rank}} &= \operatorname*{mean}_{(a,b)}\ \tau\,\operatorname{softplus}\!\Big(\frac{m - s_{ab}\,(\log d_a-\log d_b)}{\tau}\Big),\quad s_{ab}=\operatorname{sign}(d^*_a-d^*_b)
+  && m=\tau=0.002\\
+\mathcal{L}_{\text{line}} &= \operatorname*{mean}_{p}\ \ell_p(d)\cdot\frac{\min(\operatorname{dist}_p(\text{ink}),\,r)}{r}
+  && r=12\text{ px, no depth labels}
+\end{align*}
+% \ell_p(d) in [0,1] is a soft line map of the prediction: a sigmoid on relative depth jumps above 3% combined
+% with a sigmoid on creases where normals two pixels apart differ by more than 35 degrees.
+% Weights (set by balancing gradient norms on the shared features): normal 0.35, virtual 0.2, rank 3.5,
+% camera 12, line 1.3.
+
+% ---------- Right panel: stacked results.  Figure: new-training-losses.pdf
+\begin{tabular}{lrrr}
+\textbf{Recipe} & \textbf{Ordering} & \textbf{AbsRel} & \textbf{Normal error} \\ \midrule
+Pretrained VGGT                                        & 72.59\% & 3.47\% & 36.76° \\
+G-Objaverse baseline (E3)                              & 78.73\% & 3.68\% & 36.96° \\
++ three sources (E9)                                   & 82.04\% & 3.56\% & 33.02° \\
++ four augmentations (H1)                              & 82.42\% & 3.52\% & 32.05° \\
+\quad same, second seed (H1s2)                         & 81.42\% & 3.78\% & 34.07° \\
++ line loss (D2)                                       & \textbf{83.19\%} & 3.55\% & 31.91° \\
+Varied FOV + four augmentations, G-Objaverse (H5)      & 80.89\% & 3.05\% & 29.69° \\
+Varied FOV on three sources + augmentations + line loss (H8) & 81.80\% & \textbf{2.89\%} & \textbf{29.55°} \\ \bottomrule
+\end{tabular}
