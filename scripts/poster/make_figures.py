@@ -164,7 +164,7 @@ def fig_views(out):
     pick = [ss[round(k * (len(ss) - 1) / 5)] for k in range(6)]
     fig = plt.figure(figsize=(11.2, 3.9))
     gs = fig.add_gridspec(2, 7, width_ratios=[1.15] + [1] * 6, hspace=.42, wspace=.05)
-    for r, (group, shown, name) in enumerate(((ns, ns, f'Baseline: {len(ns)} neighbouring views'), (ss, pick, f'Spread views: {len(ss)} cameras, 6 drawn'))):
+    for r, (group, shown, name) in enumerate(((ns, ns, f'G-Objaverse default: {len(ns)} neighbouring views'), (ss, pick, f'Spread views: {len(ss)} cameras, 6 drawn'))):
         ax = fig.add_subplot(gs[r, 0], projection='polar')
         ax.scatter([azimuth(s) for s in group], [1] * len(group), s=26, color='#D55E00', zorder=3)
         ax.scatter([0], [0], s=60, color=INK, marker='s'); ax.set_ylim(0, 1.25); ax.set_xticks([]); ax.set_yticks([])
@@ -213,7 +213,7 @@ def fig_chart(out):
     views, order, normal = [2, 5, 12, 20], [79.43, 79.93, 80.43, 78.75], [34.21, 34.78, 33.52, 35.41]
     fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.5))
     for ax, y, base, lab in ((axes[0], order, 78.73, 'Ordering accuracy (%)'), (axes[1], normal, 36.96, 'Normal error (°)')):
-        ax.axhline(base, color='#888888', lw=1, ls='--'); ax.text(20.3, base, '4 neighbouring\n(baseline)', fontsize=7, va='center', color='#666666')
+        ax.axhline(base, color='#888888', lw=1, ls='--'); ax.text(20.3, base, '4 neighbouring', fontsize=7, va='center', color='#666666')
         ax.plot(views, y, '-o', color='#0072B2', lw=2, ms=5)
         for x, v in zip(views, y):
             ax.annotate(f'{v:.1f}', (x, v), textcoords='offset points', xytext=(0, 6), ha='center', fontsize=7.5, color=INK)

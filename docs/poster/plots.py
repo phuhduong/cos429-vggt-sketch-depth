@@ -108,7 +108,7 @@ def scatter(pdf, scores):
     # Label the same four reference configurations as the main comparison.
     special = {
         'pretrained': ('Pretrained VGGT', '#171717', 's', (73.38, 37.73), 'left'),
-        'E3': ('Baseline', blue, 'D', (77.65, 39.47), 'right'),
+        'E3': ('G-Objaverse', blue, 'D', (78.8, 40.05), 'left'),
         'D2': ('Line loss', orange, '^', (83.93, 38.45), 'right'),
         'H8': ('Varied perspective + line loss', green, 'v', (80.15, 28.9), 'right'),
     }
@@ -142,7 +142,7 @@ def scatter(pdf, scores):
                      elinewidth=2.1, fmt='o', markersize=8.3)
         ax2.text(-1.37, 4 - i, title, va='center', ha='right', fontsize=15.8)
         ax2.text(4.81, 4 - i, f'{mean:+.2f}', va='center', ha='left', fontsize=16.5)
-    fig.text(0.77, 0.028, 'Ordering gain over baseline (pp)', va='bottom', ha='center', fontsize=17.3)
+    fig.text(0.77, 0.028, 'Ordering gain over G-Objaverse alone (pp)', va='bottom', ha='center', fontsize=17.3)
     record(pdf, fig)
 
 
@@ -150,7 +150,7 @@ def losses(pdf):
     """Average ten adjacent 100-update windows for every point."""
     fig = canvas(890, 225)
     labels = {
-        'E3': ('Baseline', blue, '-'), 'E9': ('Three sources', purple, '--'),
+        'E3': ('G-Objaverse', blue, '-'), 'E9': ('Three sources', purple, '--'),
         'H1': ('Augmented mix', '#75848a', '-'), 'H1s2': ('Augmented mix, seed 2', '#455763', ':'),
         'H5': ('G-Objaverse, varied perspective', '#938026', '-.'),
         'D2': ('Line loss', orange, '-'), 'H8': ('Varied perspective + line loss', green, '--'),

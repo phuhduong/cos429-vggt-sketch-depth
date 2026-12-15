@@ -45,7 +45,7 @@ Registration widens the base in this [DifferSketching](https://chufengxiao.githu
 
 ## 4. Depth ordering and surface normals
 
-![Ordering accuracy versus normal error for 39 models and five paired comparisons against the baseline](figures/fig-4.png)
+![Ordering accuracy versus normal error for 39 models and five paired comparisons against the G-Objaverse run](figures/fig-4.png)
 
 The left panel shows pretrained VGGT and 38 final checkpoints. Ordering uses 81 held-out objects and normal error uses 83. The right panel compares each change with the G-Objaverse baseline (E3). The 95% intervals use 20,000 paired resamples of objects. They do not measure variation across training seeds.
 
