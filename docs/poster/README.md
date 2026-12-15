@@ -124,4 +124,6 @@ The G-Objaverse object is the one already used in figure 2. The field-of-view st
 - Middle: one mini panel per experiment series (sources, views and cameras, augmentations, losses), each with a figure and a table.
 - Right: the stacked results table, training curves, freehand sketches, conclusions.
 
-It has not been compiled. After the first build, check the three `height ... cols` lines in the log: each column must be at most 1402bp. If one is over, reduce a figure width in that column of `poster-content-v2.tex`.
+`poster-v2-preview.pdf` is a local build. Column heights are 1379, 1398 and 1326 of 1407pt; the log prints one `height ... cols` line per column, so keep each under 1407pt when editing.
+
+To build: on Overleaf, upload this folder, set the compiler to XeLaTeX and the main document to `main-v2.tex`. Locally, `tectonic main-v2.tex` works if Raleway and Lato are available; Tectonic's bundle names the Raleway italic files differently from the theme, so the preview was built with the two italic entries removed from `beamerthemegemini.sty` in a scratch copy (the poster uses no Raleway italics).
