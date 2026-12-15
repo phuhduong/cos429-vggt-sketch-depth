@@ -7,11 +7,11 @@ from sketch_depth.data import SketchDataset
 from sketch_depth.multiview import load_multiview_checkpoint, predict_views
 from sketch_depth.shape_metrics import prepare_reference, measure_shape
 import argparse
-ap = argparse.ArgumentParser(); ap.add_argument("checkpoint"); ap.add_argument("limit", nargs="?", type=int); ap.add_argument("--out"); A = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument("checkpoint"); ap.add_argument("limit", nargs="?", type=int); ap.add_argument("--out"); ap.add_argument("--dataset", default="data/datasets/shape-adaptation-500-v1"); ap.add_argument("--input-mode", default="prerendered"); ap.add_argument("--sketch-dir", default="data/sketches/informative-drawings-v1"); A = ap.parse_args()
 ckpt, limit, out = A.checkpoint, A.limit, A.out
 dev = torch.device("mps")
 model = load_multiview_checkpoint(ckpt, dev)[0]
-ds = SketchDataset("data", "data/datasets/shape-adaptation-500-v1", "test", training=False, views=2, size=518, input_mode="prerendered", sketch_dir="data/sketches/informative-drawings-v1")
+ds = SketchDataset("data", A.dataset, "test", training=False, views=2, size=518, input_mode=A.input_mode, sketch_dir=A.sketch_dir)
 n = len(ds) if limit is None else limit
 rng = random.Random(0); perm = list(range(n)); rng.shuffle(perm)
 conds = {"real pair (view0+view3)": [], "view0 alone": [], "view0 + wrong object's view": [], "view0 + copy of view0": [], "view0 + blank white": []}

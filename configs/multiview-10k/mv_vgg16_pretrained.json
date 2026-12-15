@@ -1,0 +1,31 @@
+{
+  "name": "mv_vgg16_pretrained",
+  "backbone": "vgg16",
+  "init": "pretrained",
+  "freeze_backbone": false,
+  "dataset": "data/datasets/shape-adaptation-10k-v1-design-sketch",
+  "root": "data",
+  "runs": "runs/multiview-10k",
+  "input_mode": "canny",
+  "sketch_dir": null,
+  "size": 518,
+  "batch_images": 8,
+  "train_views": [
+    1,
+    2
+  ],
+  "val_views": 2,
+  "epochs": 4,
+  "lr": 0.0001,
+  "weight_decay": 0.01,
+  "gradient_weight": 0.5,
+  "grad_clip": 1.0,
+  "fusion_dim": 256,
+  "fusion_heads": 4,
+  "fusion_layers": 2,
+  "workers": 8,
+  "seed": 20261207,
+  "device": "cuda",
+  "amp": true,
+  "progress_every": 200
+}

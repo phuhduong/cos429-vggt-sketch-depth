@@ -60,8 +60,10 @@ def main():
     order = list(PRETTY)
     rows.sort(key=lambda r: (order.index(r["label"]) if r["label"] in order else 99, r["views"]))
     f1 = lambda x: "" if x is None else f"{x:.1f}"
+    datasets = sorted({Path(r["run"]).joinpath("run.json").exists() and load(Path(r["run"]) / "run.json")["dataset"].get("name", "") for r in rows} - {False, ""})
+    style = "design sketches (drawing cache)" if any("design-sketch" in d for d in datasets) else "Informative-Drawings sketches"
     md = ["# Multi-POV depth from sketches: independent vs fused views", "",
-          "Inputs: 1, 2 or 4 Informative-Drawings sketches of the same G-Objaverse test object (210 objects; views in dataset order 00000, 00003, 00001, 00002). "
+          f"Training data: {', '.join(datasets)}. Inputs: 1, 2 or 4 {style} of the same G-Objaverse test object (210 objects; views in dataset order 00000, 00003, 00001, 00002). "
           "**independent** = the trained single-view model run on each view separately. **fused** = MultiViewDepthNet: shared backbone per view, "
           "two layers of alternating frame (within-view) / global (across-view) self-attention over the backbone's patch tokens, shared conv decoder. "
           "View-0 metrics are directly comparable with the single-view tables. Consistency: predicted depth of view a warped into view b with the GT cameras "
