@@ -2,6 +2,25 @@
 
 [Download all seven figures as a PDF](figures/figures.pdf) or select an image below for its full-size PNG. Page numbers in this PDF match the figure numbers on the COS 429 poster. The [experiment summary][experiments] describes the runs at the revision used for the poster.
 
+## Build the poster
+
+[main.tex](main.tex) builds the complete 36 × 24 inch poster. The [assets](assets/) directory contains every graphic it needs. You can compile the poster without running Python or downloading the datasets.
+
+From the repository root, use a TeX Live installation with XeLaTeX, latexmk, beamerposter, Raleway and Lato.
+
+```sh
+cd docs/poster
+latexmk -xelatex -no-shell-escape -halt-on-error -outdir=../../build/poster main.tex
+```
+
+The PDF is written to `build/poster/main.pdf` at the repository root. For Overleaf, upload the contents of this directory, keep the assets subdirectory intact, select [main.tex](main.tex) as the main document and choose XeLaTeX.
+
+- Edit the text, tables and captions in [poster-content.tex](poster-content.tex).
+- Adjust the columns, typography, references and image crops in [poster-layout.tex](poster-layout.tex).
+- Change which plot pages appear in [poster-figures.tex](poster-figures.tex).
+
+The poster uses Qihong Li’s Princeton template, based on Anish Athalye’s [Gemini theme](https://github.com/anishathalye/gemini). The [theme](beamerthemegemini.sty), [Princeton colors](beamercolorthemeprinceton.sty) and [MIT license](Gemini-LICENSE.md) are included here.
+
 ## 1. Predicted depth on two drawings of a vacuum cleaner
 
 ![Two freehand drawings with near landmarks in yellow and far landmarks in purple](figures/fig-1.png)
@@ -14,7 +33,7 @@ The [original drawings](data/) come from [OpenSketch](https://repo-sam.inria.fr/
 
 ![G-Objaverse drawing, redraw, hatching, an ABO chair and a CAD2Sketch example](figures/fig-2.png)
 
-The first three panels show the same [G-Objaverse](https://aigc3d.github.io/gobjaverse/) training object (`00116695e48c49de967cccd4b9b7455a`, view 00000). We regenerated the sketches from its geometry. The [Amazon Berkeley Objects](https://amazon-berkeley-objects.s3.amazonaws.com/index.html) chair illustrates the same procedure on a test object. The last example comes from [Hähnlein et al., CAD2Sketch, Fig. 20](https://repo-sam.inria.fr/d3/cad2sketch/cad2sketch_paper.pdf). The [unlabeled strip](assets/training-examples.png) contains the pixels embedded in the poster.
+The first three panels show the same [G-Objaverse](https://aigc3d.github.io/gobjaverse/) training object (`00116695e48c49de967cccd4b9b7455a`, view 00000). We regenerated the sketches from its geometry. The [Amazon Berkeley Objects](https://amazon-berkeley-objects.s3.amazonaws.com/index.html) chair illustrates the same procedure on a test object. The last example comes from [Hähnlein et al., CAD2Sketch, Fig. 20](https://repo-sam.inria.fr/d3/cad2sketch/cad2sketch_paper.pdf). The [unlabeled strip](assets/training-examples.png) is the image used in the poster.
 
 ## 3. Registration and reference depth
 

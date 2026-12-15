@@ -1,0 +1,94 @@
+% Page layout and references. Physical units in bp, 72 per inch.
+\colorlet{brand}{princetonorange}
+\colorlet{burnt}{princetonorange}
+\definecolor{ink}{HTML}{171E25}
+\definecolor{muted}{HTML}{374654}
+\definecolor{accent}{HTML}{006A71}
+\definecolor{bluedot}{HTML}{395B82}
+\definecolor{rulegray}{HTML}{B2BFC6}
+\definecolor{gridgray}{HTML}{D5DEE2}
+\definecolor{armorange}{HTML}{CA5300}
+\definecolor{warm}{HTML}{FFF0E2}
+\definecolor{cool}{HTML}{E0F2F0}
+\definecolor{fog}{HTML}{EFF3F5}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+% Keep the Princeton banner, centered headings, and footer on the 36 x 24 in page.
+% The layout below positions them explicitly to reserve space for the reference rows.
+\setbeamertemplate{headline}{}
+\setbeamertemplate{footline}{}
+\setbeamersize{text margin left=0pt,text margin right=0pt}
+\newcommand{\sz}[2]{\fontsize{#1bp}{#2bp}\selectfont}
+\newcommand{\bodytype}{\Lato\sz{19.05}{21.85}}
+\newcommand{\tabtype}{\Lato\sz{19.1}{21.8}}
+\newcommand{\smalltype}{\Lato\sz{17.85}{20.2}}
+\newcommand{\plotfont}{\Lato\sz{17}{19}}
+\newcommand{\R}[1]{\textsuperscript{\textcolor{muted}{\sz{13.5}{14}[#1]}}}
+\newcommand{\hd}[1]{\par\nointerlineskip
+ \hbox to \hsize{\hfil{\usebeamerfont{block title}\sz{30.5}{34.2}\usebeamercolor[fg]{block title}#1\strut}\hfil}
+ \vskip3bp{\usebeamercolor[bg]{block separator}\hrule height 1bp}\vskip7bp}
+\newcommand{\hdnext}[1]{\par\vskip13bp plus 2fil\relax\hd{#1}}
+\newcommand{\gap}{\par\vskip5.25bp plus .7fil\relax}
+\newcommand{\figgap}{\par\vskip5.25bp plus .5fil\nointerlineskip}
+\newcommand{\capt}[1]{\par\vskip5bp\noindent{\smalltype\color{muted}#1\par}}
+\newcommand{\fign}[1]{{\bfseries\color{brand}Fig.~#1.}\enspace}
+\newcommand{\tbl}[1]{\par\nointerlineskip\hbox to \linewidth{\tabtype
+ \arrayrulecolor{rulegray}\setlength{\tabcolsep}{7bp}%
+ \renewcommand{\arraystretch}{1.000}#1\hss}\par}
+\newcommand{\tabhead}{\arrayrulecolor{ink}\toprule[1.25bp]\arrayrulecolor{rulegray}}
+\newcommand{\arup}{\hspace{4bp}$\uparrow$}
+\newcommand{\ardown}{\hspace{4bp}$\downarrow$}
+\newcommand{\sklabel}[1]{\makebox[.2\linewidth]{\smalltype #1}}
+\newcommand{\run}[1]{\makebox[58bp][l]{\color{muted}\smalltype #1}}
+\newcommand{\pic}[2]{\includegraphics[trim={#2},clip,width=.176\linewidth]{#1}}
+\newcommand{\gridpic}[2]{\includegraphics[trim={#1bp 488bp #2bp 386bp},clip,width=.156\linewidth]{depth-grid.png}}
+\newbox\lboxp\newbox\mboxp\newbox\rboxp
+\newdimen\colheight\colheight=1402bp
+\newcommand{\startcol}[2]{\setbox#1=\vbox\bgroup
+ \hsize=#2bp\linewidth=\hsize\textwidth=\hsize
+ \parindent=0pt\parskip=0pt\bodytype\color{ink}\raggedright
+ \emergencystretch=0pt\hyphenpenalty=10000\exhyphenpenalty=10000
+ \rightskip=0pt plus 1fil\relax}
+\newcommand{\stopcol}[2]{\par\egroup
+ \typeout{height #2 cols \the\ht#1\space + \the\dp#1\space of \the\colheight}
+ \setbox#1=\vbox to\colheight{\unvbox#1}}
+\newcommand{\refitem}[3]{\href{#2}{\textbf{[#1]}\,#3}}
+\newcommand{\PlacePoster}{%
+% Absolute positions here describe the page grid. The columns themselves flow.
+\begin{tikzpicture}[remember picture,overlay,x=1bp,y=-1bp]
+\begin{scope}[shift={(current page.north west)},every node/.style={inner sep=0pt,outer sep=0pt}]
+\fill[brand] (0,0) rectangle (2592,178);
+\node[text=white,font=\Raleway\bfseries\sz{64}{68}] at (1296,49) {\inserttitle};
+\node[text=white,font=\Raleway\sz{32}{37}] at (1296,108) {Santiago Criado\qquad Phu Duong\qquad Shreyas Garimella};
+\node[text=white,font=\Raleway\sz{24.5}{28}] at (1296,149) {\insertinstitute};
+\node[anchor=east] at (2542,89) {\includegraphics[width=444bp]{princeton-logo.png}};
+\node[anchor=north west] at (50,193) {\box\lboxp};
+\node[anchor=north west] at (842,193) {\box\mboxp};
+\node[anchor=north west] at (1780,193) {\box\rboxp};
+\draw[rulegray,line width=1bp] (50,1610)--(2542,1610);
+\node[anchor=west,font=\Raleway\bfseries\sz{20}{24},text=burnt] at (50,1647) {References};
+\begin{scope}[every node/.append style={anchor=west,text=muted,font=\Lato\sz{16.5}{19.5}}]
+\node at (194,1633){\refitem{1}{https://aigc3d.github.io/gobjaverse/}{Zuo et al. Sparse3D (G-Objaverse), 2024.}};
+\node at (194,1660){\refitem{2}{https://amazon-berkeley-objects.s3.amazonaws.com/index.html}{Collins et al. Amazon Berkeley Objects, 2022.}};
+\node at (633,1633){\refitem{3}{https://repo-sam.inria.fr/d3/cad2sketch/cad2sketch_paper.pdf}{Hähnlein et al. CAD2Sketch, 2022.}};
+\node at (633,1660){\refitem{4}{https://vgg-t.github.io/}{Wang et al. VGGT, 2025.}};
+\node at (1028,1633){\refitem{5}{https://chufengxiao.github.io/DifferSketching/}{Xiao et al. DifferSketching, 2022.}};
+\node at (1028,1660){\refitem{6}{https://repo-sam.inria.fr/d3/OpenSketch/}{Gryaditskaya et al. OpenSketch, 2019.}};
+\node at (1491,1633){\refitem{7}{https://openaccess.thecvf.com/content/CVPR2022/papers/Chan_Learning_To_Generate_Line_Drawings_That_Convey_Geometry_and_Semantics_CVPR_2022_paper.pdf}{Chan et al. Informative Drawings, 2022.}};
+\node at (1491,1660){\refitem{8}{https://arxiv.org/abs/1409.1556}{Simonyan \& Zisserman. VGG, 2015.}};
+\node at (2000,1633){\refitem{9}{https://openaccess.thecvf.com/content_cvpr_2016/papers/He_Deep_Residual_Learning_CVPR_2016_paper.pdf}{He et al. ResNet, 2016.}};
+\node at (2000,1660){\refitem{10}{https://arxiv.org/abs/2304.07193}{Oquab et al. DINOv2, 2023.}};
+\end{scope}
+\fill[brand] (0,1683) rectangle (2592,1728);
+\node[anchor=west,text=white,font=\Raleway\bfseries\sz{19.5}{23}] at (50,1705){COS 429\quad Computer Vision};
+\node[text=white,font=\Raleway\bfseries\sz{19.5}{23}] at (1296,1705){Fall 2026};
+\node[anchor=east,text=white,font=\Raleway\bfseries\sz{18.5}{22}] at (2542,1705){ChatGPT assisted with poster text, layout, figures and data checks.};
+\end{scope}
+\end{tikzpicture}
+}
+
+% Illustrations only. G-Objaverse train ID 00116695e48c49de967cccd4b9b7455a,
+% 25/135004, view 00000. Reconstructed from published nd.exr, camera, and bbox.
+% design_sketch with object/view seed; redraw seed 1; hatching seed 1.
+% ABO chair illustration: geometry from DifferSketching Chair__7_3_ABO_chair_22,
+% refitted depth, procedural redraw seed 7. CAD2Sketch [3], Fig 20, row 3 left.
+\newcommand{\trainingexamples}{\includegraphics[width=\linewidth]{training-examples.png}}
