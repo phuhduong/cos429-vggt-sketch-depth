@@ -1,0 +1,12 @@
+% Matplotlib vector graphics. Each page of sketch-results.pdf is one figure.
+% Data: project notebook v10 and cos429-vggt-sketch-depth commit 970214e.
+% p1: OpenSketch professional1_vacuum_cleaner, F3 one-view depth predictions
+%     (results/modal). Each view has its own depth range.
+% p2: 39 final settings, held-out depth head, means over 81/83 objects.
+% p3: 16 traces, seven logs, arithmetic mean of ten 100-update windows.
+% p4: change on the same target after adding one view. Each panel shows
+%     19 configurations x three targets. Horizontal coordinates are exact.
+\newcommand{\vacuum}{\includegraphics[page=1,width=\linewidth]{sketch-results.pdf}}
+\newcommand{\resultplot}{\includegraphics[page=2,width=\linewidth]{sketch-results.pdf}}
+\newcommand{\lossplot}{\includegraphics[page=3,width=.925\linewidth]{sketch-results.pdf}}
+\newcommand{\viewplot}{\includegraphics[page=4,width=.925\linewidth]{sketch-results.pdf}}

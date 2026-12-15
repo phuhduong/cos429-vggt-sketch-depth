@@ -12,9 +12,9 @@ where each result lives, and which file does what.
 1. [OpenSketch benchmark](docs/opensketch-benchmark.md)
 2. [G-Objaverse training and evaluation](docs/gobjaverse-training.md)
 
-## Poster figures
+## Poster
 
-[Browse all seven figures, source images and plotting code](docs/poster/).
+[LaTeX source](docs/poster/main.tex) · [Build instructions](docs/poster/#build-the-poster) · [Figures and plotting code](docs/poster/)
 
 ## Run the pipeline
 

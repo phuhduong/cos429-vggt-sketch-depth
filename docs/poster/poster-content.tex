@@ -1,0 +1,138 @@
+% The IDs in the table correspond to the experiment notebook. Read down each column.
+\startcol{\lboxp}{744}
+\hd{From a sketch to a 3D surface}
+To model this vacuum cleaner in CAD, a designer has to decide how far the wheels protrude and how the housing curves around them. A depth map could give the designer a rough 3D surface to refine.
+\figgap
+\hbox{\vacuum}
+\capt{\fign{1}One artist drew both views.\R{6} The dots show the depths VGGT predicted for each sketch alone after training with a fixed field of view. Each sketch has its own color scale.} % F3
+\gap
+To make training pairs, we render each 3D model as a line drawing and a depth map. \textbf{Does fine-tuning on these pairs improve depth estimates for hand-drawn sketches?}
+
+\hdnext{Training on synthetic sketches}
+For our baseline, we traced outlines, creases and depth jumps in four nearby views of 10,000 G-Objaverse objects.\R{1} We also tested an equal mix of G-Objaverse, Amazon Berkeley Objects (ABO)\R{2} and CAD2Sketch.\R{3}
+\figgap
+\hbox{\trainingexamples}
+\vskip2bp
+\hbox to\linewidth{\hss\sklabel{G-Objaverse}\sklabel{Redrawn}\sklabel{Hatched}\sklabel{ABO}\sklabel{CAD2Sketch}\hss}
+\capt{\fign{2}We regenerated three versions of one training sketch and applied the same rules to an ABO test chair. CAD sketch from Hähnlein et al.\R{3} (Fig.~20).}
+\gap
+We redrew lines, varied stroke widths, changed the projection and added hatching. A fifth option used a neural network to trace contours.\R{7}
+\gap
+The Visual Geometry Grounded Transformer (VGGT-1B)\R{4} predicts a depth map with its \textbf{depth head} and 3D points with its \textbf{point head}. We put the sketch being scored first so each point’s $z$ coordinate gives depth in that camera’s frame.
+\gap
+For the baseline, we fine-tuned the shared features and depth head for 50,000 steps on single 518×518 sketches. We froze the point head and used confidence-weighted depth and multiscale gradient losses.
+
+\hdnext{Measuring depth on human drawings}
+\textbf{DifferSketching}\R{5} aligns strokes with a 3D render. We fit a camera to its silhouette and rendered the mesh to get reference depths for the registered sketch.
+\figgap
+\hbox to\linewidth{\pic{bumps-render.png}{85 136 82 77}\hfil
+\pic{bumps-original.png}{90 110 77 103}\hfil
+\pic{bumps-registered.png}{85 136 82 77}\hfil
+\pic{b-depth.png}{85 136 82 77}}
+\vskip2bp
+\hbox to\linewidth{\smalltype\makebox[.194\linewidth]{3D render}\hfil
+\makebox[.194\linewidth]{Original}\hfil\makebox[.194\linewidth]{Registered}\hfil
+\makebox[.194\linewidth]{Reference depth}}
+\capt{\fign{3}Registration widens the base in this drawing. Median outline coverage was 87\% for novices, 94\% for professionals and nearly 100\% for G-Objaverse (300 per group).}
+\gap
+\textbf{OpenSketch}\R{6} leaves the artist’s strokes in place. We scored 105 drawing pairs across 12 designs (Fig.~1). Only marked points have known depths.
+\gap
+\textbf{Ordering accuracy} measures how often the model picks the closer of two points. We excluded near-ties and weighted objects equally.
+\gap
+After matching median depths, we report mean absolute percentage error (\textbf{AbsRel}). \textbf{Normal error} is the mean angle between predicted and reference surface normals.
+\stopcol{\lboxp}{left}
+
+\startcol{\mboxp}{890}
+\hd{Depth and surface shape on registered drawings}
+We reserved 42 objects for model selection. At the final checkpoint we measured shape on 83 held-out objects and ordering on the 81 with valid pairs in every drawing (1,950 drawings).
+\gap
+\textbf{A model can order points correctly and still flatten a surface.} Our baseline gained 6.14 percentage points (pp) in ordering over pretrained VGGT (95\% paired bootstrap interval 4.12 to 8.22). Neither surface metric clearly improved. Normal error rose on 23 of the 60 objects whose ordering improved.
+\figgap
+\tbl{\begin{tabular}{w{l}{467bp}w{r}{116bp}w{r}{104bp}w{r}{147bp}}
+\tabhead \textbf{Run\hspace{25bp}Depth head, one registered sketch} & \textbf{Ordering\arup} & \textbf{AbsRel\ardown} & \textbf{Normal error\ardown} \\
+\midrule[.75bp]
+\run{}Pretrained VGGT & 72.59\% & 3.47\% & 36.76° \\ % pretrained
+\run{E3}G-Objaverse baseline & 78.73\% & 3.68\% & 36.96° \\ % E3
+\run{E9}Three sources in equal proportions & 82.04\% & 3.56\% & 33.02° \\ % E9
+\run{G6}G-Objaverse + five augmentations & 81.96\% & 3.41\% & 33.66° \\ % G6
+\run{H1}Augmented mix (three sources, four changes) & 82.42\% & 3.52\% & 32.05° \\ % H1
+\run{H1s2}Same augmented mix, second seed & 81.42\% & 3.78\% & 34.07° \\ % H1s2
+\run{H5}G-Objaverse + four changes, varied perspective & 80.89\% & 3.05\% & 29.69° \\ % H5
+\rowcolor{warm}\run{D2}Augmented mix + line loss & \textbf{83.19\%} & 3.55\% & 31.91° \\ % D2
+\rowcolor{cool}\run{H8}Augmented mix + line loss, varied perspective & 81.80\% & \textbf{2.89\%} & \textbf{29.55°} \\ % H8
+\bottomrule[1bp]\end{tabular}}
+
+\figgap
+\hbox{\resultplot}
+\capt{\fign{4}The scatterplot shows each model’s depth head. Both heads beat their pretrained ordering scores in all 38 runs. Thirteen improved all three metrics for the depth head. Three did so for both heads. The bars show 95\% paired bootstrap intervals across objects.}
+
+\hdnext{Which training choices mattered?}
+At 50,000 steps, mixing sources or augmenting sketches improved ordering more than adding views or objects (Fig.~4). Doubling the object count still cut normal error by 3.01°.
+\gap
+Two opposite training views gave 2.75° lower normal error and 0.36~pp lower AbsRel than four nearby views. This comparison changes both the number and spacing of views.
+\gap
+In matched 20,000-step tests, varying camera distance and field of view (15° to 55° versus 39.6°) reduced AbsRel and cut normal error by 2.16° on G-Objaverse and 2.92° on CAD meshes. Ordering changed by less than 0.3~pp.
+\gap
+Local normal loss cut angular error by 1.21° at 20,000 steps. Foreground loss raised AbsRel in all four tests.
+\gap
+On 1,020 selection sketches, how well one model’s edges matched the ink (F1) told us little about ordering (Spearman $\rho=-0.03$). Penalizing edges far from ink (\textbf{line loss}) added 0.78~pp to the augmented mix. Without line loss, changing only the seed shifted ordering by 0.99~pp and normal error by 2.01°. % D1 on H2 and D2 vs H1
+\gap
+The augmented mix with line loss ranked points best. With varied perspective, normal error fell 2.36° and ordering fell 1.39~pp. The objects, view spacing and CAD drawings also changed. Compared with G-Objaverse alone at varied perspectives, only the 0.16~pp drop in AbsRel was clear.
+
+\figgap
+\hbox to\linewidth{\hfil\lossplot\hfil}
+\capt{\fign{5}Training loss by step, averaged over 1,000 updates. The three-source mix ended with the lowest regression loss, but runs used different training data.}
+\gap
+From 30,000 to 50,000 steps, the baseline’s synthetic validation AbsRel fell from 1.98\% to 1.92\% while ordering on drawings reserved for model selection fell from 81.26\% to 77.46\%.
+\stopcol{\mboxp}{centre}
+
+\startcol{\rboxp}{762}
+\hd{Transfer across drawing styles}
+Across 38 runs, the depth head scored 2.03 to 4.43~pp higher on professional than novice sketches of the same 81 objects. Adding gaps and stray strokes or using darker ink and fewer guides did not clearly improve ordering or narrow the gap.
+\gap
+We scored single sketches with the depth head, including renders of 210 test objects.
+\figgap
+\tbl{\begin{tabular}{w{l}{229bp}w{r}{145bp}w{r}{135bp}w{r}{197bp}}
+\tabhead \textbf{Ordering accuracy} & \textbf{Pretrained} & \textbf{Baseline} & \textbf{Three sources}\\
+\midrule[.75bp]
+Synthetic G-Objaverse\R{7} & 79.73\% & \textbf{84.48\%} & 84.42\% \\
+Registered & 72.59\% & 78.73\% & \textbf{82.04\%} \\
+Freehand view 1 & \textbf{79.39\%} & 79.23\% & 74.52\% \\
+Freehand view 2 & \textbf{74.17\%} & 73.45\% & 71.82\% \\
+\bottomrule[1bp]\end{tabular}}
+\gap
+Mixing sources improved ordering on registered sketches but hurt both freehand views. Artists, objects and scoring differ, so we cannot isolate the effect of registration.
+\gap
+We tested 18 of 38 runs on OpenSketch. The depth head improved in four runs on view~2 and none on view~1. The point head beat its own pretrained scores on both views in four runs. Neither head beat the pretrained depth head on view~1.
+
+\hdnext{Does a second sketch help?}
+For the vacuum cleaner in Fig.~1, adding the other sketch helped on view~1 (66/86 to 69/86 pairs correct) but hurt on view~2 (116/151 to 108/151).
+\figgap
+\hbox to\linewidth{\hfil\viewplot\hfil}
+\capt{\fign{6}We scored the same sketch alone and with the other view. Counts show how often accuracy rose across pretrained VGGT and 18 fine-tuned models.}
+\gap
+A second synthetic view always helped (baseline, 84.48\% to 90.69\%). Gains on view~2 were limited to models trained solely on CAD2Sketch, which may reuse strokes from view~1.
+
+\hdnext{Pretraining in smaller models}
+We trained four models\R{8--10} with the same decoder design on contours of 500 G-Objaverse objects. We froze the DINOv2 encoder and trained the others end to end. We selected the checkpoint with the lowest validation AbsRel over ten epochs.
+\figgap
+\tbl{\begin{tabular}{w{l}{290bp}w{r}{212bp}w{r}{218bp}}
+\tabhead \textbf{Encoder} & \textbf{Synthetic} & \textbf{Freehand view 1} \\
+\midrule[.75bp]
+VGG-16, random & 52.36\% $\to$ 58.84\% & 50.24\% $\to$ 53.26\% \\
+VGG-16, ImageNet & 52.60\% $\to$ 63.65\% & 50.69\% $\to$ 61.72\% \\
+ResNet-50, ImageNet & 51.90\% $\to$ 64.62\% & 48.52\% $\to$ 53.22\% \\
+DINOv2, frozen & 52.42\% $\to$ \textbf{70.01\%} & 45.07\% $\to$ \textbf{70.86\%} \\
+\bottomrule[1bp]\end{tabular}}
+\capt{Ordering before and after training. ImageNet initialization gave VGG-16 an 8.46~pp advantage on freehand view~1. Frozen DINOv2 features led on both tests.}
+\figgap
+\hbox to\linewidth{\gridpic{31}{796}\hfil\gridpic{186}{641}\hfil\gridpic{495}{332}\hfil\gridpic{340.5}{486.5}\hfil\gridpic{649.5}{177.5}\hfil\gridpic{804}{23}}
+\vskip3bp
+\hbox to\linewidth{\plotfont\makebox[.156\linewidth]{Sketch}\hfil\makebox[.156\linewidth]{Reference}\hfil\makebox[.156\linewidth]{VGG random}\hfil\makebox[.156\linewidth]{VGG pretrained}\hfil\makebox[.156\linewidth]{ResNet-50}\hfil\makebox[.156\linewidth]{DINOv2}}
+\capt{\fign{7}All four models flatten the cylinder and miss the far rim, shown in purple. Maps share a reference mask and scale from yellow (near) to purple (far).}
+\gap
+DINOv2 averaged 74.38\% on four views processed separately, versus 70.01\% on the first. With cross-view attention, a second view raised first-view accuracy from 71.21\% to 72.29\% for DINOv2 and 64.93\% to 65.88\% for VGG-16. A duplicate barely helped.
+
+\par\vskip12bp plus 1.6fil{\color{brand}\hrule height 2bp}\vskip8bp
+\textbf{Fine-tuning improved ordering and shape on registered sketches.} With varied perspective and line loss, AbsRel fell 0.58~pp and normal error fell 7.21° versus pretrained VGGT (95\% interval 5.55° to 8.96°). Most settings had one seed. Neither leader has freehand scores.
+\stopcol{\rboxp}{right}
