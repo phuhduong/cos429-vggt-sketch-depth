@@ -4,6 +4,8 @@ We test whether fine-tuning VGGT on synthetic sketches improves its depth
 estimates on hand-drawn object sketches. We also test how much a second view of
 the same object helps.
 
+Code was generated using AI assistants (Claude & ChatGPT), but system and experiment design was collaborative/ourselves.
+
 ## Design specs
 
 1. [OpenSketch benchmark](docs/opensketch-benchmark.md)
